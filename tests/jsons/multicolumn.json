@@ -117,7 +117,7 @@
       ],
       "orig": "Warehouse operations",
       "text": "Warehouse operations",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/2",
@@ -172,7 +172,7 @@
       ],
       "orig": "Delivery schedule",
       "text": "Delivery schedule",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/4",
@@ -227,7 +227,7 @@
       ],
       "orig": "Stock replenishment",
       "text": "Stock replenishment",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/6",
@@ -282,7 +282,7 @@
       ],
       "orig": "Customer relations",
       "text": "Customer relations",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/8",
@@ -337,7 +337,7 @@
       ],
       "orig": "Returns policy",
       "text": "Returns policy",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/10",
@@ -392,7 +392,7 @@
       ],
       "orig": "Quality monitoring",
       "text": "Quality monitoring",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/12",

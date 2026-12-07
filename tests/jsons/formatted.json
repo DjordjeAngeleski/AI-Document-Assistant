@@ -204,7 +204,7 @@
       ],
       "orig": "Eligibility",
       "text": "Eligibility",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/3",
@@ -259,7 +259,7 @@
       ],
       "orig": "Required equipment",
       "text": "Required equipment",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/5",
@@ -374,7 +374,7 @@
       ],
       "orig": "Request procedure",
       "text": "Request procedure",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/9",
@@ -489,7 +489,7 @@
       ],
       "orig": "Technical note",
       "text": "Technical note",
-      "level": 1
+      "level": 2
     },
     {
       "self_ref": "#/texts/13",
