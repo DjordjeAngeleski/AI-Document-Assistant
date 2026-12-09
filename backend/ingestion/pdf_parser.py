@@ -19,7 +19,6 @@ class PDFParser:
 
         pipeline_options.ocr_options = TesseractCliOcrOptions(
             lang=["eng"],
-            force_full_page_ocr=False,
             tesseract_cmd=resolve_tesseract_path()
         )
         self.pipeline_options = pipeline_options
@@ -53,5 +52,3 @@ class PDFParser:
             raise RuntimeError(f"Failed to convert PDF: {result.status.value}, Errors: {result.errors}" )
         
         return result.document
-
-print(resolve_tesseract_path())

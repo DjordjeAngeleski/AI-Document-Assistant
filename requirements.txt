@@ -1,3 +1,4 @@
 docling
 python-dotenv
 pytest
+requests
