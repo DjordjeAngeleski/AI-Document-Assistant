@@ -2,3 +2,4 @@ docling
 python-dotenv
 pytest
 requests
+qdrant-client
