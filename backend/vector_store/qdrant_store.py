@@ -22,6 +22,7 @@ class QdrantStore:
     DISTANCE = models.Distance.COSINE
     DOCUMENT_ID_FIELD = "document_id"
     BATCH_SIZE=64
+    BM25_FIELD = "embedding_text"
 
     def __init__(
         self,
@@ -90,6 +91,64 @@ class QdrantStore:
                 f"Expected KEYWORD index for '{self.DOCUMENT_ID_FIELD}', "
                 f"got {payload_schema[self.DOCUMENT_ID_FIELD].data_type}"
             )
+        
+        bm25_params = models.TextIndexParams(
+        type=models.TextIndexType.TEXT,
+        tokenizer=models.TokenizerType.WORD,
+        lowercase=True,
+        min_token_len=1,
+        max_token_len=256,
+        scoring=models.TextScoringParams(
+            type=models.TextScoringType.BM25,
+            ),
+        )
+
+        bm25_index = payload_schema.get(self.BM25_FIELD)
+
+        if bm25_index is None:
+            self.client.create_payload_index(
+                collection_name=self.collection_name,
+                field_name=self.BM25_FIELD,
+                field_schema=bm25_params,
+                wait=True,
+            )
+        else:
+            if bm25_index.data_type != models.PayloadSchemaType.TEXT:
+                raise RuntimeError(
+                    f"Expected TEXT index for '{self.BM25_FIELD}', "
+                    f"got {bm25_index.data_type}"
+                )
+
+            actual_params = bm25_index.params
+
+            if not isinstance(actual_params, models.TextIndexParams):
+                raise RuntimeError(
+                    f"Missing or invalid text index parameters "
+                    f"for '{self.BM25_FIELD}'"
+                )
+
+            expected_fields = (
+                "tokenizer",
+                "lowercase",
+                "min_token_len",
+                "max_token_len",
+                "stemmer",
+                "stopwords",
+                "scoring",
+            )
+
+            for field in expected_fields:
+                expected = getattr(bm25_params, field)
+                actual = getattr(actual_params, field)
+
+                if actual != expected:
+                    raise RuntimeError(
+                        f"Incompatible BM25 index parameter '{field}': "
+                        f"expected {expected}, got {actual}"
+                    )
+
+
+
     
     def upsert_chunks(
         self,
@@ -222,19 +281,10 @@ class QdrantStore:
         if type(top_k) is not int or top_k<1:
             raise ValueError("Top k must be positive integer")
 
-        query_filter = None
-        if document_ids is not None:
-            if not document_ids:
-                return []
+        if document_ids == []:
+            return []
 
-            query_filter = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key=self.DOCUMENT_ID_FIELD,
-                        match=models.MatchAny(any=document_ids),
-                    )
-                ]
-            )
+        query_filter = self._build_search_filter(document_ids)
 
         response = self.client.query_points(
             collection_name=self.collection_name,
@@ -247,15 +297,146 @@ class QdrantStore:
             with_vectors=False,
         )
 
+        return self._parse_search_results(response.points)
+
+
+    def search_bm25(
+        self,
+        query: str,
+        top_k: int = 5,
+        document_ids: list[str] | None = None,
+    ) -> list[SearchResult]:
+
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Query must not be empty")
+
+        if type(top_k) is not int or top_k < 1:
+            raise ValueError("Top k must be positive integer")
+
+        if document_ids == []:
+            return []
+
+        query_filter = self._build_search_filter(document_ids)
+
+        response = self.client.query_points(
+            collection_name=self.collection_name,
+            query=models.TextQuery(text=query),
+            using=self.BM25_FIELD,
+            query_filter=query_filter,
+            limit=top_k,
+            with_payload=True,
+            with_vectors=False,
+        )
+
+        return self._parse_search_results(response.points)
+
+    def search_hybrid(
+        self,
+        query: str,
+        query_embedding: list[float],
+        dense_top_k: int = 20,
+        bm25_top_k: int = 20,
+        top_k: int = 20,
+        document_ids: list[str] | None = None,
+    ) -> list[SearchResult]:
+
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Query must not be empty")
+
+        if len(query_embedding) != self.DIMENSIONS:
+            raise ValueError(
+                f"Expected {self.DIMENSIONS} dimensions"
+            )
+
+        if not all(math.isfinite(v) for v in query_embedding):
+            raise ValueError("Query embedding contains NaN or Inf")
+
+        if not any(v != 0.0 for v in query_embedding):
+            raise ValueError("Query embedding is a zero vector")
+
+        for name, value in (
+            ("dense_top_k", dense_top_k),
+            ("bm25_top_k", bm25_top_k),
+            ("top_k", top_k),
+        ):
+            if type(value) is not int or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+
+        if document_ids == []:
+            return []
+
+        query_filter = self._build_search_filter(document_ids)
+
+        response = self.client.query_points(
+            collection_name=self.collection_name,
+            prefetch=[
+                models.Prefetch(
+                    query=query_embedding,
+                    using=self.VECTOR_NAME,
+                    filter=query_filter,
+                    limit=dense_top_k,
+                ),
+                models.Prefetch(
+                    query=models.TextQuery(text=query),
+                    using=self.BM25_FIELD,
+                    filter=query_filter,
+                    limit=bm25_top_k,
+                ),
+            ],
+            query=models.RrfQuery(
+                rrf=models.Rrf(k=2),
+            ),
+            limit=top_k,
+            with_payload=True,
+            with_vectors=False,
+        )
+
+        return self._parse_search_results(response.points)
+
+
+
+
+    
+    def _build_search_filter(
+        self,
+        document_ids: list[str] | None,
+    ) -> models.Filter | None:
+        if document_ids is None:
+            return None
+
+        return models.Filter(
+            must=[
+                models.FieldCondition(
+                    key=self.DOCUMENT_ID_FIELD,
+                    match=models.MatchAny(any=document_ids),
+                )
+            ]
+        )
+
+
+    @staticmethod
+    def _parse_search_results(
+        points: list[models.ScoredPoint],
+    ) -> list[SearchResult]:
+
         results: list[SearchResult] = []
-        for point in response.points:
+
+        for point in points:
             if point.payload is None:
-                raise RuntimeError("Payload doesnt exist")
-            chunk = payload_to_chunk(str(point.id), point.payload)
+                raise RuntimeError(
+                    f"Missing payload for chunk {point.id}"
+                )
+
+            chunk = payload_to_chunk(
+                str(point.id),
+                point.payload,
+            )
+
             results.append(
-                SearchResult (
-                    chunk = chunk,
-                    score = point.score
+                SearchResult(
+                    chunk=chunk,
+                    score=point.score,
                 )
             )
+
         return results

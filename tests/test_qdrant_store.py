@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 from qdrant_client import QdrantClient, models
@@ -16,6 +16,19 @@ from backend.ingestion.chunk_models import (
 )
 from backend.vector_store.payload_serializer import chunk_to_payload
 
+
+@pytest.fixture
+def bm25_params():
+    return models.TextIndexParams(
+        type=models.TextIndexType.TEXT,
+        tokenizer=models.TokenizerType.WORD,
+        lowercase=True,
+        min_token_len=1,
+        max_token_len=256,
+        scoring=models.TextScoringParams(
+            type=models.TextScoringType.BM25,
+        ),
+    )
 
 
 @pytest.fixture
@@ -175,27 +188,41 @@ def index_store():
     )
 
 
-def test_payload_index_creation(index_store):
+def test_payload_index_creation(index_store, bm25_params):
     index_store.client.get_collection.return_value = SimpleNamespace(
         payload_schema={}
     )
 
     index_store.ensure_payload_indexes()
 
-    index_store.client.create_payload_index.assert_called_once_with(
-        collection_name=index_store.collection_name,
-        field_name="document_id",
-        field_schema=models.PayloadSchemaType.KEYWORD,
-        wait=True,
-    )
+    index_store.client.create_payload_index.assert_has_calls([
+        call(
+            collection_name=index_store.collection_name,
+            field_name="document_id",
+            field_schema=models.PayloadSchemaType.KEYWORD,
+            wait=True,
+        ),
+        call(
+            collection_name=index_store.collection_name,
+            field_name="embedding_text",
+            field_schema=bm25_params,
+            wait=True,
+        ),
+    ])
+
+    assert index_store.client.create_payload_index.call_count == 2
 
 
-def test_existing_payload_index(index_store):
+def test_existing_payload_index(index_store, bm25_params):
     index_store.client.get_collection.return_value = SimpleNamespace(
         payload_schema={
             "document_id": SimpleNamespace(
                 data_type=models.PayloadSchemaType.KEYWORD
-            )
+            ),
+            "embedding_text": SimpleNamespace(
+                data_type=models.PayloadSchemaType.TEXT,
+                params=bm25_params,
+            ),
         }
     )
 
@@ -531,4 +558,188 @@ def test_semantic_search(store, upsert_data):
     assert store.search(
         query_embedding,
         document_ids=[],
+    ) == []
+
+
+
+def test_bm25_search(index_store, upsert_data):
+    chunks, _ = upsert_data
+
+    index_store.client.query_points.return_value = SimpleNamespace(
+        points=[
+            SimpleNamespace(
+                id=chunks[0].chunk_id,
+                payload=chunk_to_payload(chunks[0]),
+                score=8.5,
+            ),
+            SimpleNamespace(
+                id=chunks[1].chunk_id,
+                payload=chunk_to_payload(chunks[1]),
+                score=4.2,
+            ),
+        ]
+    )
+
+    results = index_store.search_bm25(
+        query="travel policy",
+        top_k=2,
+    )
+
+    assert len(results) == 2
+
+    assert [result.chunk for result in results] == chunks[:2]
+    assert [result.score for result in results] == [8.5, 4.2]
+
+    index_store.client.query_points.assert_called_once_with(
+        collection_name=index_store.collection_name,
+        query=models.TextQuery(text="travel policy"),
+        using="embedding_text",
+        query_filter=None,
+        limit=2,
+        with_payload=True,
+        with_vectors=False,
+    )
+
+
+
+
+def test_bm25_document_filter(index_store):
+    index_store.client.query_points.return_value = SimpleNamespace(
+        points=[]
+    )
+
+    index_store.search_bm25(
+        query="travel",
+        document_ids=["doc_001", "doc_002"],
+    )
+
+    expected_filter = models.Filter(
+        must=[
+            models.FieldCondition(
+                key="document_id",
+                match=models.MatchAny(
+                    any=["doc_001", "doc_002"]
+                ),
+            )
+        ]
+    )
+
+    actual_filter = (
+        index_store.client.query_points.call_args
+        .kwargs["query_filter"]
+    )
+
+    assert actual_filter == expected_filter
+
+
+
+def test_bm25_no_matches(index_store):
+    index_store.client.query_points.return_value = SimpleNamespace(
+        points=[]
+    )
+
+    assert index_store.search_bm25("zzqnonexistentxyz") == []
+
+
+def test_bm25_empty_document_selection(index_store):
+    results = index_store.search_bm25(
+        query="travel",
+        document_ids=[],
+    )
+
+    assert results == []
+
+    index_store.client.query_points.assert_not_called()
+
+
+def test_hybrid_search(index_store, upsert_data):
+    chunks, embeddings = upsert_data
+
+    index_store.client.query_points.return_value = SimpleNamespace(
+        points=[
+            SimpleNamespace(
+                id=chunks[0].chunk_id,
+                payload=chunk_to_payload(chunks[0]),
+                score=0.8,
+            ),
+            SimpleNamespace(
+                id=chunks[1].chunk_id,
+                payload=chunk_to_payload(chunks[1]),
+                score=0.5,
+            ),
+        ]
+    )
+
+    results = index_store.search_hybrid(
+        query="travel policy",
+        query_embedding=embeddings[0],
+        dense_top_k=10,
+        bm25_top_k=15,
+        top_k=5,
+        document_ids=["doc_001"],
+    )
+
+    assert [r.chunk for r in results] == chunks[:2]
+    assert [r.score for r in results] == [0.8, 0.5]
+
+    index_store.client.query_points.assert_called_once()
+
+    kwargs = index_store.client.query_points.call_args.kwargs
+
+    dense, lexical = kwargs["prefetch"]
+
+    assert dense.query == embeddings[0]
+    assert dense.using == index_store.VECTOR_NAME
+    assert dense.limit == 10
+
+    assert lexical.query == models.TextQuery(text="travel policy")
+    assert lexical.using == index_store.BM25_FIELD
+    assert lexical.limit == 15
+
+    expected_filter = models.Filter(
+        must=[
+            models.FieldCondition(
+                key="document_id",
+                match=models.MatchAny(any=["doc_001"]),
+            )
+        ]
+    )
+
+    assert dense.filter == lexical.filter == expected_filter
+
+    assert kwargs["query"] == models.RrfQuery(
+        rrf=models.Rrf(k=2)
+    )
+    assert kwargs["limit"] == 5
+    assert kwargs["with_payload"] is True
+    assert kwargs["with_vectors"] is False
+
+
+def test_hybrid_empty_document_selection(
+    index_store, upsert_data
+):
+    _, embeddings = upsert_data
+
+    results = index_store.search_hybrid(
+        query="travel",
+        query_embedding=embeddings[0],
+        document_ids=[],
+    )
+
+    assert results == []
+    index_store.client.query_points.assert_not_called()
+
+
+
+
+def test_hybrid_no_results(index_store, upsert_data):
+    _, embeddings = upsert_data
+
+    index_store.client.query_points.return_value = SimpleNamespace(
+        points=[]
+    )
+
+    assert index_store.search_hybrid(
+        query="travel",
+        query_embedding=embeddings[0],
     ) == []
