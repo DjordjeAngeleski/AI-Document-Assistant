@@ -247,17 +247,15 @@ class QdrantStore:
             with_vectors=False,
         )
 
-        points=response.points
         results: list[SearchResult] = []
-        for point in points:
+        for point in response.points:
             if point.payload is None:
                 raise RuntimeError("Payload doesnt exist")
             chunk = payload_to_chunk(str(point.id), point.payload)
-            score = point.score
             results.append(
                 SearchResult (
                     chunk = chunk,
-                    score = score
+                    score = point.score
                 )
             )
         return results
