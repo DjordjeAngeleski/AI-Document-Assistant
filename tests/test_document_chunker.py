@@ -178,6 +178,14 @@ def test_multipage_chunk(parser, chunker):
 
     chunks = chunker.chunk(document, "test-long-document")
 
+    title = document.texts[0]
+    heading = chunks[0]
+    assert "Internal Operations Handbook" in heading.text
+    assert heading.text == heading.embedding_text == title.text
+    assert heading.pages == (1,)
+    assert heading.sources[0].item_ref == title.self_ref
+    assert heading.sources[0].charspan == tuple(title.prov[0].charspan)
+    assert heading.sources[0].bbox.left == title.prov[0].bbox.l
     assert any(
         chunk.pages == (4, 5)
         and "transferred between offices" in chunk.text

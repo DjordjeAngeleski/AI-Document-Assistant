@@ -1,4 +1,5 @@
 
+import json
 from collections.abc import Sequence
 
 import tiktoken
@@ -8,6 +9,14 @@ from backend.generation.generation_models import (
     PreparedContext,
 )
 from backend.reranking.reranking_models import RerankedResult
+
+
+def serialize_sources(records: Sequence[tuple[str, str]]) -> str:
+    return json.dumps(
+        [{"id": source_id, "text": text} for source_id, text in records],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
 
 
 class ContextBuilder:
@@ -46,7 +55,8 @@ class ContextBuilder:
         results: Sequence[RerankedResult],
     ) -> PreparedContext:
         sources: list[ContextSource] = []
-        blocks: list[str] = []
+        records: list[tuple[str, str]] = []
+        evidence = ""
         seen_chunk_ids: set[str] = set()
 
         token_count = 0
@@ -68,11 +78,8 @@ class ContextBuilder:
                 continue
 
             source_id = f"S{len(sources) + 1}"
-            block = f"[{source_id}]\n{text}"
-
-            candidate_text = "\n\n".join(
-                [*blocks, block]
-            )
+            record = (source_id, text)
+            candidate_text = serialize_sources([*records, record])
 
             candidate_token_count = self.count_tokens(
                 candidate_text
@@ -81,7 +88,8 @@ class ContextBuilder:
             if candidate_token_count > self.max_context_tokens:
                 continue
 
-            blocks.append(block)
+            records.append(record)
+            evidence = candidate_text
 
             sources.append(
                 ContextSource(
@@ -93,7 +101,7 @@ class ContextBuilder:
             token_count = candidate_token_count
 
         return PreparedContext(
-            text="\n\n".join(blocks),
+            text=evidence,
             sources=tuple(sources),
             token_count=token_count,
         )

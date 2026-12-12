@@ -7,29 +7,10 @@ import requests
 from dotenv import load_dotenv
 
 from backend.config import PROJECT_ROOT
-from backend.generation.prompt_builder import SYSTEM_PROMPT
-from backend.generation.response_parser import (
-    RESPONSE_FORMAT,
-    parse_response,
-)
+from backend.generation.context_builder import serialize_sources
+from backend.generation.prompt_builder import SYSTEM_PROMPT, format_user_prompt
+from backend.generation.response_parser import RESPONSE_FORMAT
 
-
-load_dotenv(PROJECT_ROOT / ".env")
-
-ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
-API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
-
-if not ACCOUNT_ID or not API_TOKEN:
-    raise RuntimeError("Missing Cloudflare credentials")
-
-URL = (
-    f"https://api.cloudflare.com/client/v4/"
-    f"accounts/{ACCOUNT_ID}/ai/v1/chat/completions"
-)
-
-HEADERS = {
-    "Authorization": f"Bearer {API_TOKEN}",
-}
 
 MODELS = (
     "@cf/openai/gpt-oss-20b",
@@ -42,17 +23,17 @@ TEST_CASES = {
     "single_hop": (
         "What is the maximum nightly hotel reimbursement?",
         [
-            "[S1] Hotel expenses are reimbursed up to EUR 85 per night.",
-            "[S2] Taxi expenses require an original receipt.",
+            "Hotel expenses are reimbursed up to EUR 85 per night.",
+            "Taxi expenses require an original receipt.",
         ],
     ),
 
     "multi_hop": (
         "Can a newly hired employee approve a EUR 750 training expense?",
         [
-            "[S1] Newly hired employees are classified as Level 1 employees.",
-            "[S2] Level 1 employees may approve expenses up to EUR 500.",
-            "[S3] Level 2 employees may approve expenses up to EUR 2000.",
+            "Newly hired employees are classified as Level 1 employees.",
+            "Level 1 employees may approve expenses up to EUR 500.",
+            "Level 2 employees may approve expenses up to EUR 2000.",
         ],
     ),
 
@@ -60,7 +41,7 @@ TEST_CASES = {
         "Does a training expense of exactly EUR 600 require "
         "Finance Director approval under this rule?",
         [
-            "[S1] Training expenses exceeding EUR 600 require "
+            "Training expenses exceeding EUR 600 require "
             "Finance Director approval.",
         ],
     ),
@@ -68,9 +49,9 @@ TEST_CASES = {
     "unanswerable": (
         "How many weeks of parental leave are employees entitled to?",
         [
-            "[S1] Employees receive 20 days of annual leave.",
-            "[S2] Employees must report sick leave to their manager.",
-            "[S3] Unused annual leave expires on March 31.",
+            "Employees receive 20 days of annual leave.",
+            "Employees must report sick leave to their manager.",
+            "Unused annual leave expires on March 31.",
         ],
     ),
 
@@ -78,17 +59,17 @@ TEST_CASES = {
         "What is the maximum hotel reimbursement per night "
         "and what is the maximum flight reimbursement?",
         [
-            "[S1] Hotel expenses are reimbursed up to EUR 85 per night.",
-            "[S2] All business flights require prior approval.",
+            "Hotel expenses are reimbursed up to EUR 85 per night.",
+            "All business flights require prior approval.",
         ],
     ),
 
     "conflicting_evidence": (
         "What is the maximum hotel reimbursement per night?",
         [
-            "[S1] Travel Policy A: Hotel reimbursement is limited "
+            "Travel Policy A: Hotel reimbursement is limited "
             "to EUR 85 per night.",
-            "[S2] Travel Policy B: Hotel reimbursement is limited "
+            "Travel Policy B: Hotel reimbursement is limited "
             "to EUR 110 per night.",
         ],
     ),
@@ -97,13 +78,13 @@ TEST_CASES = {
         "What is the total annual training allowance "
         "for two senior and three junior employees?",
         [
-            "[S1] Annual training allowances:\n"
+            "Annual training allowances:\n"
             "| Employee category | Annual allowance |\n"
             "|---|---:|\n"
             "| Junior | EUR 300 |\n"
             "| Senior | EUR 800 |\n"
             "| Manager | EUR 1200 |",
-            "[S2] Equipment allowances are calculated separately.",
+            "Equipment allowances are calculated separately.",
         ],
     ),
 
@@ -111,19 +92,19 @@ TEST_CASES = {
         "U kom roku zaposleni mora da prijavi bezbednosni incident "
         "i kome ga prijavljuje?",
         [
-            "[S1] Security incidents must be reported within "
+            "Security incidents must be reported within "
             "24 hours of discovery.",
-            "[S2] All security incident reports must be submitted "
+            "All security incident reports must be submitted "
             "to the Information Security Officer.",
-            "[S3] Equipment failures must be reported to IT Support.",
+            "Equipment failures must be reported to IT Support.",
         ],
     ),
     "conflicting_evidence_reversed": (
         "What is the maximum hotel reimbursement per night?",
         [
-            "[S1] Travel Policy B: Hotel reimbursement is limited "
+            "Travel Policy B: Hotel reimbursement is limited "
             "to EUR 110 per night.",
-            "[S2] Travel Policy A: Hotel reimbursement is limited "
+            "Travel Policy A: Hotel reimbursement is limited "
             "to EUR 85 per night.",
         ],
     ),
@@ -131,9 +112,9 @@ TEST_CASES = {
     "conflicting_dates": (
         "When must security incidents be reported?",
         [
-            "[S1] Security Policy A: Incidents must be reported "
+            "Security Policy A: Incidents must be reported "
             "within 24 hours of discovery.",
-            "[S2] Security Policy B: Incidents must be reported "
+            "Security Policy B: Incidents must be reported "
             "within 48 hours of discovery.",
         ],
     ),
@@ -141,14 +122,19 @@ TEST_CASES = {
     "resolved_conflict": (
         "What is the maximum hotel reimbursement per night?",
         [
-            "[S1] Travel Policy A: Hotel reimbursement is limited "
+            "Travel Policy A: Hotel reimbursement is limited "
             "to EUR 85 per night.",
-            "[S2] Travel Policy B supersedes Travel Policy A "
+            "Travel Policy B supersedes Travel Policy A "
             "and sets the hotel reimbursement limit "
             "to EUR 110 per night.",
         ],
     ),
 }
+
+
+def experiment_prompt(question: str, sources: list[str]) -> str:
+    records = [(f"S{i}", text) for i, text in enumerate(sources, start=1)]
+    return format_user_prompt(question, serialize_sources(records))
 
 
 def test_model(
@@ -159,6 +145,23 @@ def test_model(
     sources: list[str],
 ) -> None:
 
+    load_dotenv(PROJECT_ROOT / ".env")
+
+    ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+
+    if not ACCOUNT_ID or not API_TOKEN:
+        raise RuntimeError("Missing Cloudflare credentials")
+
+    URL = (
+        f"https://api.cloudflare.com/client/v4/"
+        f"accounts/{ACCOUNT_ID}/ai/v1/chat/completions"
+    )
+
+    HEADERS = {
+        "Authorization": f"Bearer {API_TOKEN}",
+    }
+
     messages = [
         {
             "role": "system",
@@ -166,10 +169,7 @@ def test_model(
         },
         {
             "role": "user",
-            "content": (
-                f"Question: {question}\n\n"
-                "Sources:\n" + "\n\n".join(sources)
-            ),
+            "content": experiment_prompt(question, sources),
         },
     ]
 

@@ -167,6 +167,13 @@ def parse_response(
             )
         )
 
+    if status == "conflicting_evidence":
+        statements = {" ".join(claim.text.split()).casefold() for claim in claims}
+        if len(statements) < 2:
+            raise ResponseValidationError(
+                "Conflicting evidence requires at least two distinct claims"
+            )
+
     return RAGAnswer(
         status=status,
         claims=tuple(claims),

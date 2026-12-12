@@ -6,6 +6,7 @@ from experiments.llm_api_experiment import (
     SYSTEM_PROMPT,
     RESPONSE_FORMAT,
     TEST_CASES,
+    experiment_prompt,
 )
 
 
@@ -14,10 +15,7 @@ def main() -> None:
 
     question, sources = TEST_CASES["multi_hop"]
 
-    user_prompt = (
-        f"Question: {question}\n\n"
-        "Sources:\n" + "\n\n".join(sources)
-    )
+    user_prompt = experiment_prompt(question, sources)
 
     result = service.generate(
         system_prompt=SYSTEM_PROMPT,

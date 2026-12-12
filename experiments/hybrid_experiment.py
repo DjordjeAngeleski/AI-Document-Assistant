@@ -76,7 +76,7 @@ def main():
 
                 marker = (
                     " <-- TARGET"
-                    if chunk.chunk_index == 43
+                    if "The standard training allowance is EUR 600" in chunk.text
                     and query != "zzqnonexistentxyz"
                     else ""
                 )
@@ -98,7 +98,7 @@ def main():
 
                 marker = (
                     " <-- TARGET"
-                    if chunk.chunk_index == 43
+                    if "The standard training allowance is EUR 600" in chunk.text
                     and query != "zzqnonexistentxyz"
                     else ""
                 )

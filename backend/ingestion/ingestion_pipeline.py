@@ -17,7 +17,7 @@ def index_pdf(
     
     doc = parser.parse(file_path)
     chunks = chunker.chunk(doc, document_id)
-    if chunks is None:
+    if not chunks:
         raise ValueError("No chunks in document")
     
     to_embed = [chunk.embedding_text for chunk in chunks]
