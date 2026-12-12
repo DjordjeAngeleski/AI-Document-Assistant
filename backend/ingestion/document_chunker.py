@@ -2,7 +2,7 @@ from uuid import uuid5, NAMESPACE_URL
 import json
 from transformers import AutoTokenizer
 from docling.chunking import HybridChunker
-from docling_core.types.doc import DoclingDocument
+from docling_core.types.doc import DoclingDocument, DocItemLabel
 from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
 from docling_core.transforms.serializer.markdown import MarkdownTableSerializer
 from docling_core.transforms.chunker.hierarchical_chunker import (
@@ -42,6 +42,7 @@ class DocumentChunker:
         self.chunker = HybridChunker(
             tokenizer=self.tokenizer,
             merge_peers=merge_peers,
+            always_emit_headings=True,
             repeat_table_header=True,
             omit_header_on_overflow=False,
             serializer_provider=MDTableSerializerProvider(),
@@ -101,12 +102,20 @@ class DocumentChunker:
 
             text = docling_chunk.text
 
-            if not text.strip():
-                continue
-
             embedding_text = self.chunker.contextualize(
                 chunk=docling_chunk
             )
+            if not text.strip():
+                # Docling emits standalone headings as metadata with no body.
+                meta = docling_chunk.meta
+                if not meta.headings or meta.doc_items[-1].label not in (
+                    DocItemLabel.TITLE, DocItemLabel.SECTION_HEADER
+                ):
+                    continue
+                text = meta.headings[-1].strip()
+                embedding_text = embedding_text.strip()
+                if not text or not embedding_text:
+                    continue
 
             token_count = self.tokenizer.count_tokens(
                 embedding_text

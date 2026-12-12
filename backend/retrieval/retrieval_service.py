@@ -4,6 +4,18 @@ from backend.reranking.reranker_service import RerankerService
 from backend.reranking.reranking_models import RerankedResult
 
 
+MAX_QUESTION_CHARS = 1000
+
+
+def validate_question(question: str) -> str:
+    question = question.strip() if isinstance(question, str) else ""
+    if not question:
+        raise ValueError("Question cannot be empty")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise ValueError(f"Question exceeds {MAX_QUESTION_CHARS} characters")
+    return question
+
+
 class RetrievalService:
 
     DENSE_TOP_K = 20
@@ -28,8 +40,7 @@ class RetrievalService:
         top_k: int = FINAL_TOP_K,
     ) -> list[RerankedResult]:
 
-        if not isinstance(query, str) or not query.strip():
-            raise ValueError("Query must not be empty")
+        query = validate_question(query)
 
         if type(top_k) is not int or not 1 <= top_k <= self.FUSION_TOP_K:
             raise ValueError(

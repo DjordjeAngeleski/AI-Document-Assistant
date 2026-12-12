@@ -84,3 +84,27 @@ def test_partial_answer(context):
     assert answer.unanswered_parts == (
         "Maximum flight reimbursement",
     )
+
+
+def conflict_response(*statements):
+    return json.dumps({
+        "status": "conflicting_evidence",
+        "claims": [{"text": text, "source_ids": ["S1"]} for text in statements],
+        "unanswered_parts": [],
+    })
+
+
+@pytest.mark.parametrize("statements", [
+    ("Limit EUR 85",),
+    ("Limit EUR 85", "  LIMIT   EUR 85 "),
+])
+def test_incomplete_conflict(context, statements):
+    with pytest.raises(ResponseValidationError, match="distinct claims"):
+        parse_response(conflict_response(*statements), context)
+
+
+def test_distinct_conflicting_claims_may_share_a_source(context):
+    answer = parse_response(conflict_response("Limit EUR 85", "Limit EUR 110"), context)
+    assert answer.status == "conflicting_evidence"
+    assert len(answer.claims) == 2
+    assert all(claim.sources == context.sources for claim in answer.claims)

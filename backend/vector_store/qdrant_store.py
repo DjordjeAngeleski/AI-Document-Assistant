@@ -73,6 +73,14 @@ class QdrantStore:
 
         self.ensure_payload_indexes()
 
+    @staticmethod
+    def _require_completed(result: models.UpdateResult, operation: str) -> None:
+        status = result.status
+        if status != models.UpdateStatus.COMPLETED:
+            raise RuntimeError(
+                f"Qdrant {operation} completion unconfirmed: {status}"
+            )
+
     def ensure_payload_indexes(self) -> None:
         collection_info = self.client.get_collection(
         collection_name=self.collection_name
@@ -80,12 +88,13 @@ class QdrantStore:
         payload_schema = collection_info.payload_schema
 
         if self.DOCUMENT_ID_FIELD not in payload_schema:
-            self.client.create_payload_index(
-            collection_name=self.collection_name,
-            field_name=self.DOCUMENT_ID_FIELD,
-            field_schema=models.PayloadSchemaType.KEYWORD,
-            wait=True,
+            result = self.client.create_payload_index(
+                collection_name=self.collection_name,
+                field_name=self.DOCUMENT_ID_FIELD,
+                field_schema=models.PayloadSchemaType.KEYWORD,
+                wait=True,
             )
+            self._require_completed(result, "document ID index creation")
         elif payload_schema[self.DOCUMENT_ID_FIELD].data_type != models.PayloadSchemaType.KEYWORD:
             raise RuntimeError(
                 f"Expected KEYWORD index for '{self.DOCUMENT_ID_FIELD}', "
@@ -106,12 +115,13 @@ class QdrantStore:
         bm25_index = payload_schema.get(self.BM25_FIELD)
 
         if bm25_index is None:
-            self.client.create_payload_index(
+            result = self.client.create_payload_index(
                 collection_name=self.collection_name,
                 field_name=self.BM25_FIELD,
                 field_schema=bm25_params,
                 wait=True,
             )
+            self._require_completed(result, "BM25 index creation")
         else:
             if bm25_index.data_type != models.PayloadSchemaType.TEXT:
                 raise RuntimeError(
@@ -204,11 +214,12 @@ class QdrantStore:
         for start in range(0, len(points), batch_size):
             batch = points[start:start + batch_size]
 
-            self.client.upsert(
+            result = self.client.upsert(
                 collection_name=self.collection_name,
                 points=batch,
                 wait=True,
             )
+            self._require_completed(result, f"upsert at offset {start}")
 
     def get_chunk(self, chunk_id: str) -> Chunk | None:
         records = self.client.retrieve(
@@ -257,13 +268,14 @@ class QdrantStore:
         return result.count
 
     def delete_document(self, document_id: str) -> None:
-        self.client.delete(
+        result = self.client.delete(
             collection_name=self.collection_name,
             points_selector=models.FilterSelector(
                 filter=self._document_filter(document_id)
             ),
             wait=True,
         )
+        self._require_completed(result, "document deletion")
 
     def search(
         self,

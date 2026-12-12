@@ -7,7 +7,7 @@ from backend.generation.response_parser import (
     parse_response,
 )
 from backend.llm.llm_service import LLMService
-from backend.retrieval.retrieval_service import RetrievalService
+from backend.retrieval.retrieval_service import RetrievalService, validate_question
 
 
 class RAGService:
@@ -28,10 +28,7 @@ class RAGService:
         document_ids: list[str] | None = None,
     ) -> RAGAnswer:
 
-        if not isinstance(question, str) or not question.strip():
-            raise ValueError("Question cannot be empty")
-
-        question = question.strip()
+        question = validate_question(question)
 
         results = self.retrieval_service.retrieve(
             query=question,

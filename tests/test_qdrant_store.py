@@ -189,6 +189,9 @@ def index_store():
 
 
 def test_payload_index_creation(index_store, bm25_params):
+    index_store.client.create_payload_index.return_value = models.UpdateResult(
+        status=models.UpdateStatus.COMPLETED
+    )
     index_store.client.get_collection.return_value = SimpleNamespace(
         payload_schema={}
     )
@@ -743,3 +746,38 @@ def test_hybrid_no_results(index_store, upsert_data):
         query="travel",
         query_embedding=embeddings[0],
     ) == []
+
+
+def test_upsert_stops_on_unconfirmed_batch(index_store, upsert_data):
+    index_store.client.upsert.side_effect = [
+        models.UpdateResult(status=models.UpdateStatus.COMPLETED),
+        models.UpdateResult(status=models.UpdateStatus.WAIT_TIMEOUT),
+    ]
+    with pytest.raises(RuntimeError, match="upsert at offset 2.*wait_timeout"):
+        index_store.upsert_chunks(*upsert_data, batch_size=2)
+    assert index_store.client.upsert.call_count == 2
+
+
+def test_delete_requires_completion(index_store):
+    index_store.client.delete.return_value = models.UpdateResult(
+        status=models.UpdateStatus.ACKNOWLEDGED
+    )
+    with pytest.raises(RuntimeError, match="deletion.*acknowledged"):
+        index_store.delete_document("doc_001")
+
+
+@pytest.mark.parametrize("has_keyword_index", [False, True])
+def test_index_creation_requires_completion(index_store, has_keyword_index):
+    schema = {}
+    if has_keyword_index:
+        schema["document_id"] = SimpleNamespace(data_type=models.PayloadSchemaType.KEYWORD)
+    index_store.client.get_collection.return_value = SimpleNamespace(payload_schema=schema)
+    index_store.client.create_payload_index.return_value = models.UpdateResult(
+        status=models.UpdateStatus.WAIT_TIMEOUT
+    )
+
+    with pytest.raises(RuntimeError, match="index creation.*wait_timeout"):
+        index_store.ensure_payload_indexes()
+    index_store.client.create_payload_index.assert_called_once()
+    field = "embedding_text" if has_keyword_index else "document_id"
+    assert index_store.client.create_payload_index.call_args.kwargs["field_name"] == field
