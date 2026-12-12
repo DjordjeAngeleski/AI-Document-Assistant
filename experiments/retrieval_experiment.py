@@ -22,7 +22,7 @@ from backend.retrieval.retrieval_service import RetrievalService
 from backend.generation.context_builder import ContextBuilder
 
 from backend.generation.rag_service import RAGService
-
+from qdrant_client import models
 
 def main():
     load_dotenv(PROJECT_ROOT / ".env")
@@ -36,7 +36,7 @@ def main():
     try:
         store = QdrantStore(
             client=client,
-            collection_name="retrieval_long_experiment",
+            collection_name="retrieval_long_experiment_v2",
         )
 
         store.ensure_collection()
@@ -58,6 +58,11 @@ def main():
         )
 
         questions = [
+            "What is the full title of the handbook?",
+
+            "Who approves a training course costing EUR 750 "
+            "and when must proof of completion be submitted?",
+
             "What is the maximum reimbursable accommodation cost "
             "for domestic business trips?",
 
@@ -70,6 +75,54 @@ def main():
 
             "What is the company's policy on employee travel to Mars?",
         ]
+        
+        points, _ = client.scroll(
+            collection_name=store.collection_name,
+            scroll_filter=models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="document_id",
+                        match=models.MatchValue(
+                            value="test-long-mixed-topics"
+                        ),
+                    ),
+                    models.FieldCondition(
+                        key="chunk_index",
+                        match=models.MatchValue(value=0),
+                    ),
+                ]
+            ),
+            limit=2,
+            with_payload=True,
+            with_vectors=False,
+        )
+
+        print("\nCHUNK 0 IN QDRANT:")
+
+        for point in points:
+            print(point.payload)
+
+        question = "What is the full title of the handbook?"
+
+        results = store.search_hybrid(
+            query=question,
+            query_embedding=embedding_service.embed_text(question),
+            document_ids=["test-long-mixed-topics"],
+            top_k=20,
+        )
+
+        print("\nHYBRID RETRIEVAL:")
+
+        for rank, result in enumerate(results, start=1):
+            print(
+                f"Rank: {rank} | "
+                f"Chunk: {result.chunk.chunk_index} | "
+                f"Score: {result.score:.6f}"
+                + (" <-- TITLE" if result.chunk.chunk_index == 0 else "")
+            )
+
+        return
+
 
         for question in questions:
             start = perf_counter()
@@ -103,68 +156,6 @@ def main():
         assert not answer.claims
 
         print("\nEmpty document selection: PASS")
-
-
-
-        # print("\n" + "=" * 80)
-        # print("GENERATED ANSWER")
-        # print("=" * 80)
-
-        # print(f"Model: {response.model}")
-        # print(f"Generation latency: {response.latency_seconds:.2f}s")
-        # print(f"Usage: {response.usage}")
-
-        # print(
-        #     json.dumps(
-        #         json.loads(response.content),
-        #         indent=2,
-        #         ensure_ascii=False,
-        #     )
-        # )
-
-
-        # print("\n" + "=" * 80)
-        # print("PREPARED CONTEXT")
-        # print("=" * 80)
-
-        # print(f"Retrieved results: {len(results)}")
-        # print(f"Included sources: {len(context.sources)}")
-        # print(f"Context tokens: {context.token_count}")
-        # print(f"Empty context: {context.is_empty}")
-
-        # print("\nContext text:")
-        # print(context.text)
-
-        # print("\nSource mapping:")
-
-        # for source_id, source in context.source_map.items():
-        #     chunk = source.chunk
-
-        #     print(
-        #         f"{source_id} | "
-        #         f"Chunk: {chunk.chunk_index} | "
-        #         f"Document: {chunk.document_id} | "
-        #         f"Pages: {chunk.pages} | "
-        #         f"Source spans: {len(chunk.sources)} | "
-        #         f"BGE tokens: {chunk.token_count} | "
-        #         f"GPT-OSS text tokens: "
-        #         f"{builder.count_tokens(chunk.embedding_text)} | "
-        #         f"Reranker: {source.result.reranker_score:.6f}"
-        #     )
-
-
-        # print(f"Query: {query}")
-        # print(f"Total time: {perf_counter() - start:.2f}s")
-        # print(f"Total results: {len(results)}")
-
-        # for rank, result in enumerate(results, start=1):
-        #     print(
-        #         f"Rank: {rank} | "
-        #         f"Chunk: {result.chunk.chunk_index} | "
-        #         f"Pages: {result.chunk.pages} | "
-        #         f"RRF: {result.retrieval_score:.6f} | "
-        #         f"Reranker: {result.reranker_score:.6f}"
-        #     )
 
     finally:
         client.close()
