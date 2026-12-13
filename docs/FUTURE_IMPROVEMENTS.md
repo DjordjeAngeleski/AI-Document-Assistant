@@ -1,6 +1,6 @@
 # RAG PDF Chatbot — Future Improvements
 
-**Recorded:** 2026-12-09 · **Updated:** 2026-12-12 (Phase 05 and AI Core Stabilization) · **Review:** Phase 08/09 (evaluation and optimization)
+**Recorded:** 2026-12-09 · **Updated:** 2026-12-13 (Phase 06 application integration; final verification pending) · **Review:** Phase 08/09 (evaluation and optimization)
 
 These are deferred improvements, not additions to the current acceptance criteria. Implement only when evaluation, measured bottlenecks or actual usage justify them. The mandatory Phase 06 integration contract below is an explicit exception: it is a correctness requirement, not an optional optimization.
 
@@ -55,10 +55,10 @@ Current retrieval MVP decision: keep native Qdrant BM25 and RRF, BGE Reranker Ba
 
 | Improvement | Purpose | When to revisit |
 | --- | --- | --- |
-| Automatic document replacement | Replace an existing document and its indexed chunks safely, rather than requiring manual deletion followed by a new upload. Coordinate original PDF storage and index state when that storage is implemented. | Users frequently update existing documents. |
+| Automatic document replacement | Replace an existing document and its indexed chunks safely, rather than requiring manual deletion followed by a new upload. Coordinate the SQLite registry, original PDF storage and vector index state. | Users frequently update existing documents. |
 | Content-hash duplicate detection | Detect repeated uploads of identical PDF content without relying on filenames or upload IDs. Keep document identity separate from content identity. | Duplicate uploads become a practical problem. |
 | Incremental indexing | Reuse embeddings for unchanged chunks and update or remove only affected chunks, while keeping source metadata correct. | Large or frequently revised documents make full reindexing expensive. |
-| Partial-write recovery | Support safe retry, reconciliation or cleanup after incomplete or unconfirmed Qdrant mutations; coordinate with the existing indexing checkpoint proposal. Completion-status validation is already implemented (CORE-002); an unconfirmed operation can still complete later. Search eligibility is a mandatory Phase 06 requirement (CORE-003), independent of automated recovery. | Network interruptions or large multi-batch writes justify stronger recovery. |
+| Partial-write recovery | Support safe retry, reconciliation or cleanup after incomplete or unconfirmed Qdrant mutations; coordinate with the existing indexing checkpoint proposal. Completion-status validation is already implemented (CORE-002); an unconfirmed operation can still complete later. Search eligibility is implemented at the Phase 06 application boundary (CORE-003), independent of automated recovery; retain its regression checks. | Network interruptions or large multi-batch writes justify stronger recovery. |
 | Vector search scalability benchmark | Measure search latency, recall against exact search, memory and storage consumption on larger collections before tuning HNSW or indexing parameters. | Representative data volumes or measured performance justify tuning. |
 
 Current MVP decision: every new upload receives a new document ID; updates use manual Delete & Upload. Automatic replacement, deduplication and incremental indexing remain deferred. When chunking changes deterministic IDs, rebuild affected indexes in an isolated collection, verify counts, IDs and provenance, and switch only after validation; retain the old collection until accepted. Do not upsert changed IDs over an existing index and leave stale points behind.
@@ -82,6 +82,23 @@ Current generation MVP decision: GPT-OSS 120B via Cloudflare Workers AI, tempera
 - Verify a clean Linux/VPS installation of the pinned direct dependencies and compatible Python runtime. Record reproducible transitive dependencies if deployment discrepancies justify it. The stabilization audit validated the existing Windows environment, not a fresh Linux deployment.
 - Verify remote Qdrant native BM25/hybrid behavior, operation completion and persistence under realistic load and restart conditions when deployment testing requires it. The offline audit could not reproduce the production text-index configuration with in-memory Qdrant. Live regression confirmed the normal remote query path, not failure recovery or concurrency behavior.
 
+## Application backend and document management (Phase 06)
+
+| Improvement | Purpose | When to revisit |
+| --- | --- | --- |
+| SQLite concurrency and WAL | Evaluate WAL on the local filesystem, short transactions and bounded lock handling. An external database browser can hold a read transaction that blocks a startup write in rollback-journal mode. WAL does not remove the single-writer constraint. | Repeated lock contention or concurrent use warrants it. |
+| Durable indexing queue and admission control | Replace process-local BackgroundTasks and indexing lock with bounded scheduling, persisted job state and explicit cancellation/retry policies. On restart, processing documents currently become failed; this is not job recovery. Avoid duplicate work from repeated upload requests; combine with content-hash detection where justified. | Many simultaneous uploads, long indexing times or repeated interruptions. |
+| Query/delete concurrency | Replace the single process-local document-access lock with a measured concurrency strategy that preserves eligibility during retrieval and cleanup. The current lock serializes queries, deletion and PDF reads; a slow query can delay other requests. Multi-worker deployment requires cross-process coordination and a different restart policy. | Phase 09, after latency and concurrency measurements. |
+| PDF streaming and range requests | Serve large PDFs with bounded memory and HTTP range support, while preserving safe coordination with deletion. Current endpoint reads the entire bounded PDF before releasing its lock. | Viewer performance or memory measurements justify it. |
+| Cleanup reconciliation | Surface incomplete physical deletion and orphaned files/points to an operator, with safe retry and reconciliation. A deleted registry record immediately excludes the document from retrieval; HTTP 204 requires confirmed vector deletion and successful file removal. The current API can retry deletion by ID, but hides deleted records from ordinary lists. | Cleanup failures become operationally significant. |
+| Storage integrity and backup | Coordinate SQLite, PDF files and the Qdrant collection in backups/restores; detect missing or changed originals, stale vector state and configuration changes. A ready status is not proof that independently restored storage remains consistent. Never infer readiness from point counts alone. | Before deployment with valuable persistent documents. |
+| Upload resource controls | Evaluate limits on concurrent requests, disk usage, parser time and memory, and malicious or unusually complex PDFs. The current 50 MiB and 500-page bounds and preliminary PDF validation do not establish complete document safety. | Before accepting untrusted uploads or exposing the service beyond local development. |
+| Application observability | Add request IDs, per-stage latency, safe diagnostic error categories, indexing progress and resource metrics without logging credentials or sensitive document text. | Phase 08/09 or when diagnosing operational failures becomes difficult. |
+
+Current Phase 06 MVP: local SQLite registry and UUID-named PDF files; dedicated application Qdrant collection; one Uvicorn worker; process-local background indexing and locks; explicit document eligibility; bounded uploads; typed query/citation responses; list, status, original-file and delete endpoints. Interrupted indexing is recorded as failed rather than resumed. No automatic recovery or retry of unconfirmed mutations is enabled. Query and delete synchronization protects in-flight server operations, not the permanent availability of citations after a user deletes a document.
+
+**Deployment prerequisites (not optional for public or multi-user use):** implement authentication, per-document authorization/tenant isolation, appropriate transport security and resource/rate limits. Explicit local-development CORS origins are not an authorization boundary. Review upload/body limits, storage permissions and backup strategy before deployment. Do not enable multiple workers merely by changing the Uvicorn command.
+
 ## Mandatory Phase 06 integration contract (not deferred)
 
 CORE-003 from the independent audit: a failed or unconfirmed indexing operation can leave earlier batches committed and searchable. Completion-status validation does not make multi-batch indexing atomic. The application must maintain document eligibility before exposing the question-answering API:
@@ -91,7 +108,7 @@ CORE-003 from the independent audit: a failed or unconfirmed indexing operation 
 - Preserve the original PDF and its document ID association for citation delivery. Apply upload size/page-count and question-length limits, use safe HTTP error responses and keep credentials server-side. Initialize reusable resources appropriately and keep synchronous OCR and network operations off the async event loop. If multiple users are supported, enforce document authorization at the application boundary.
 - Explicitly serialize citation pages, source spans, bounding boxes and coordinate origins for the frontend; `Chunk.pages` is a computed property and is not automatically included in ordinary dataclass serialization.
 
-Automatic rollback, checkpointing and interrupted-index recovery remain deferred; eligibility itself is required before Phase 06 is complete. See the repository README for the mandatory application contract and controlled reindexing plan.
+Automatic rollback, checkpointing and interrupted-index recovery remain deferred. Phase 06 implements the eligibility gate, including explicit IDs and original-file checks; its final regression verification is required before closure. See the repository README for the mandatory application contract and controlled reindexing plan.
 
 ## Baseline and evidence
 
@@ -131,6 +148,14 @@ Automatic rollback, checkpointing and interrupted-index recovery remain deferred
 - Post-stabilization live RAG regression: six of seven scenarios passed (including empty selection); six full queries averaged 4.82 s (3.89–5.91 s). All previously tested answerable, partial, unanswerable and cross-language scenarios passed. The new title question failed; no unsupported claim was observed in this small sample. These timings do not establish a performance regression because the question sets differ and the measurements are single runs.
 - Title diagnostic: `What is the full title of the handbook?` returned `insufficient_evidence`. Qdrant contained chunk 0, `Northbridge Services - Internal Operations Handbook`, with 10 tokens, page 1 and original `section_header` provenance. Hybrid retrieval ranked it second (RRF 0.583333), but the reranked Top 5 were chunks 1, 77, 74, 50 and 49; the highest reranker score was 0.017045. The title never reached generation. Short text and missing explicit title-type context are hypotheses, not confirmed causes. The ingestion fix is verified; defer retrieval-quality tuning to Phase 08.
 - Live synthetic conflict regression after stabilization: GPT-OSS 120B returned `conflicting_evidence`, two distinct claims (EUR 85 and EUR 110 per night), correctly cited S1 and S2, and empty `unanswered_parts`. HTTP 200, finish reason `stop`, 4.27 s, 430 prompt tokens, 207 completion tokens, 27.7954 neurons. This confirms model compliance on that case with the revised JSON prompt; deterministic parser conflict checks were tested separately offline.
+
+### Phase 06 application integration evidence (2026-12-13)
+
+- FastAPI application integrates the existing core without intentional core changes. The SQLite registry distinguishes processing, ready, failed and deleted documents; only confirmed ready documents with available original PDFs are eligible for query. The empty eligible selection remains an explicit list, not an unrestricted search.
+- Live API smoke checks returned EUR 85 per night for the hotel question (chunk 8, page 2) and finance-manager approval for the selected-document purchase question (chunk 2, page 1). The empty selection returned `insufficient_evidence`. The user also confirmed the typed Swagger response schema and the preserved page/bounding-box/charspan metadata in a serialized response.
+- A previous upload was marked failed on server startup after its processing state remained unconfirmed; re-uploading with a new document ID restored a successful query. A SQLite lock error during startup was also observed. These observations motivate the deferred lifecycle and concurrency improvements above; the precise causes were not independently verified.
+- The user reported a successful DELETE response (HTTP 204). Under the application contract, this requires logical exclusion, confirmed vector deletion and successful original-file removal; no independent remote point-count verification was provided.
+- Final offline suite results, the new concurrent query/delete regression and full deletion verification must be recorded after execution. These smoke checks do not establish performance, semantic accuracy across a representative dataset, crash recovery or multi-worker safety.
 
 ## Review criteria
 
