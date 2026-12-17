@@ -51,51 +51,56 @@ export function PdfUploadZone({
   })
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2 wrap-anywhere">
       <div
         {...getRootProps()}
         className={`
           flex flex-col items-center justify-center
-          gap-3 rounded-xl border border-dashed
+          rounded-xl border border-dashed
           text-center transition-colors
-          ${compact ? 'p-4' : 'min-h-48 p-6'}
+          ${compact ? 'gap-1.5 p-3' : 'min-h-48 gap-3 p-5'}
           ${
             isDragActive
               ? 'border-primary bg-accent'
-              : 'border-primary/40 bg-background'
+              : 'border-primary/40 bg-background focus-within:border-primary hover:border-primary/70'
           }
         `}
       >
         <input {...getInputProps()} />
 
-        <div className="flex size-10 items-center justify-center rounded-lg bg-accent text-primary">
-          {isUploading ? (
-            <LoaderCircle className="size-5 animate-spin" />
-          ) : (
-            <Upload className="size-5" />
-          )}
-        </div>
+        {!compact && (
+          <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary">
+            {isUploading ? (
+              <LoaderCircle className="size-5 animate-spin" />
+            ) : (
+              <Upload className="size-5" />
+            )}
+          </div>
+        )}
 
-        <p className="text-sm font-medium">
+        <p role="status" className={compact ? 'text-xs font-medium' : 'text-sm font-medium'}>
           {isUploading
             ? 'Uploading PDFs...'
             : isDragActive
               ? 'Drop PDFs here'
-              : 'Drag and drop PDF files here'}
+              : compact ? 'Drop PDFs here' : 'Drag and drop PDF files here'}
         </p>
 
         <Button
           type="button"
-          size={compact ? 'sm' : 'default'}
+          size={compact ? 'sm' : 'lg'}
           disabled={isUploading}
           onClick={open}
         >
-          <Upload className="size-4" />
+          {compact && (isUploading
+            ? <LoaderCircle className="size-4 animate-spin" />
+            : <Upload className="size-4" />
+          )}
           Choose PDF files
         </Button>
 
         <p className="text-xs text-muted-foreground">
-          PDF files up to 50 MiB
+          Up to 50 MiB per file
         </p>
       </div>
 

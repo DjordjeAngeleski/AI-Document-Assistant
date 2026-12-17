@@ -1,33 +1,36 @@
+import type { ReactNode } from 'react'
 import { Layers3 } from 'lucide-react'
 
 export type WorkspaceView = 'ask' | 'knowledge-base'
 
 interface AppHeaderProps {
+  sidebarTrigger?: ReactNode
   activeView: WorkspaceView
   onViewChange: (view: WorkspaceView) => void
 }
 
 export function AppHeader({
-     activeView,
-     onViewChange,
-     }: AppHeaderProps) {
-
+  activeView,
+  onViewChange,
+  sidebarTrigger,
+}: AppHeaderProps) {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b bg-background px-5">
-      <div className="flex items-center gap-3">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background px-3 sm:px-5">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        {sidebarTrigger}
         <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-primary">
           <Layers3 className="size-5" />
         </div>
 
-        <span className="text-sm font-semibold">
+        <span className="sr-only text-sm font-semibold sm:not-sr-only">
           Document Assistant
         </span>
 
-        <span className="hidden text-muted-foreground sm:inline">
+        <span className="hidden text-muted-foreground md:inline">
           /
         </span>
 
-        <span className="hidden text-sm text-muted-foreground sm:inline">
+        <span className="hidden text-sm text-muted-foreground md:inline">
           Workspace
         </span>
       </div>
@@ -46,7 +49,7 @@ export function AppHeader({
                     type="button"
                     aria-pressed={activeView === view}
                     onClick={() => onViewChange(view)}
-                    className={`rounded-md px-3 py-1.5 text-xs
+                    className={`rounded-md px-3 py-2 text-xs whitespace-nowrap
                     font-medium transition-colors ${
                         activeView === view
                         ? 'bg-accent text-primary'

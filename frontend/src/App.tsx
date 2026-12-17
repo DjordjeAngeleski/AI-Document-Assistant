@@ -8,6 +8,7 @@ import { KnowledgeBaseSidebar } from '@/features/documents/components/KnowledgeB
 import { FirstUseScreen } from '@/features/chat/components/FirstUseScreen'
 
 import { useDocuments } from '@/features/documents/hooks/useDocuments'
+import { DocumentFeedback } from '@/features/documents/components/DocumentFeedback'
 import { PdfUploadZone } from '@/features/documents/components/PdfUploadZone'
 
 import { LoaderCircle } from 'lucide-react'
@@ -73,7 +74,7 @@ function App() {
   const chat = useChat()
 
   const [activeCitation, setActiveCitation] =
-  useState<CitationTarget | null>(null)
+    useState<CitationTarget | null>(null)
 
   const [viewerPage, setViewerPage] = useState(1)
 
@@ -91,17 +92,32 @@ function App() {
         ? 'Unable to verify the available documents.'
         : null
 
+  const feedback = (
+    <DocumentFeedback
+      documents={records}
+      uploadErrors={upload.data ?? []}
+      isRemoving={remove.isPending}
+      onDismissFailure={document => remove.mutate(document)}
+    />
+  )
+
+  function closeViewer() {
+    setActiveCitation(null)
+  }
+
   return (
     <WorkspaceLayout
+      onCloseViewer={closeViewer}
+      showSidebarTrigger={hasDocuments}
+      feedback={activeView === 'ask' ? feedback : null}
       viewer={
-        activeView === 'ask' &&
-        activeCitation ? (
+        activeView === 'ask' && readyDocuments.length > 0 && activeCitation ? (
           <PdfViewer
             key={activeCitation.source.document_id}
             citation={activeCitation}
             pageNumber={viewerPage}
             onPageChange={setViewerPage}
-            onClose={() => setActiveCitation(null)}
+            onClose={closeViewer}
           />
         ) : undefined
       }
@@ -111,7 +127,7 @@ function App() {
         activeView === 'ask' ? (
         <KnowledgeBaseSidebar
           documents={records}
-          uploadErrors={upload.data ?? []}
+          feedback={feedback}
           uploadZone={
             hasDocuments ? (
               <PdfUploadZone
@@ -122,8 +138,6 @@ function App() {
             ) : undefined
           }
           selection={selection}
-          isRemoving={remove.isPending}
-          onDismissFailure={document => remove.mutate(document)}
         />
         ) : null
       }
@@ -180,7 +194,7 @@ function App() {
       )}
 
       {documents.isPending ? (
-        <div className="flex min-h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+        <div role="status" className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
           <LoaderCircle className="size-4 animate-spin" />
           Loading knowledge base...
         </div>
@@ -190,6 +204,7 @@ function App() {
         </div>
         ) : activeView === 'knowledge-base' ? (
         <KnowledgeBasePage
+          feedback={feedback}
           documents={records}
           selection={selection}
           isRemoving={remove.isPending}
@@ -203,6 +218,7 @@ function App() {
         />
       ) : readyDocuments.length > 0 ? (
           <ChatPanel
+            activeCitation={activeCitation}
             turns={chat.turns}
             selection={selection}
             isPending={chat.isPending}
@@ -217,7 +233,7 @@ function App() {
             onCitationClick={openCitation}
           />
       ) : hasProcessingDocuments ? (
-        <div className="flex min-h-full flex-col items-center justify-center gap-3 p-6">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <LoaderCircle className="size-8 animate-spin text-primary" />
 
           <h1 className="text-xl font-semibold">

@@ -17,6 +17,7 @@ import type { ChatTurn, CitationTarget } from '../types'
 import type { DocumentSelection } from '@/features/documents/hooks/useDocumentSelection'
 
 interface ChatPanelProps {
+  activeCitation: CitationTarget | null
   turns: ChatTurn[]
   selection: DocumentSelection
   isPending: boolean
@@ -33,6 +34,7 @@ const suggestedQuestions = [
 ]
 
 export function ChatPanel({
+  activeCitation,
   turns,
   selection,
   isPending,
@@ -42,7 +44,7 @@ export function ChatPanel({
 }: ChatPanelProps) {
   const [question, setQuestion] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const messagesRef = useRef<HTMLDivElement>(null)
 
   const questionLength = Array.from(question.trim()).length
   const isTooLong = questionLength > MAX_QUESTION_LENGTH
@@ -55,12 +57,8 @@ export function ChatPanel({
     selection.selectedIds.length > 0
 
   useEffect(() => {
-    if (turns.length > 0) {
-      bottomRef.current?.scrollIntoView({
-        block: 'end',
-        behavior: 'instant',
-      })
-    }
+    const messages = messagesRef.current
+    if (messages) messages.scrollTop = messages.scrollHeight
   }, [turns])
 
   function submitQuestion() {
@@ -78,16 +76,16 @@ export function ChatPanel({
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {turns.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center px-6 py-12">
-          <section className="w-full max-w-xl space-y-6">
+        <div className="flex min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-10">
+          <section className="m-auto w-full max-w-xl space-y-5">
             <div className="space-y-3 text-center">
               <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent text-primary">
                 <Sparkles className="size-7" />
               </div>
 
-              <h1 className="text-3xl font-semibold tracking-tight">
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 What would you like to know?
               </h1>
 
@@ -96,13 +94,13 @@ export function ChatPanel({
               </p>
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               {suggestedQuestions.map(suggestion => (
                 <button
                   key={suggestion}
                   type="button"
                   onClick={() => selectSuggestion(suggestion)}
-                  className="rounded-xl border bg-background p-4 text-left text-xs leading-relaxed transition-colors hover:border-primary/40 hover:bg-accent/30"
+                  className="rounded-xl border bg-background p-3 text-left text-sm leading-relaxed transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:border-primary focus-visible:bg-accent/50 sm:p-4"
                 >
                   {suggestion}
                 </button>
@@ -111,14 +109,14 @@ export function ChatPanel({
           </section>
         </div>
       ) : (
-        <div className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-4 py-8 sm:px-8">
+        <div ref={messagesRef} role="log" aria-label="Conversation" className="min-h-0 flex-1 space-y-9 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 sm:py-8">
           {turns.map(turn => (
             <section
               key={turn.id}
-              className="space-y-5"
+              className="mx-auto max-w-3xl space-y-5"
             >
               <div className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-md bg-accent px-4 py-3 text-sm leading-relaxed">
+                <p className="max-w-[85%] whitespace-pre-wrap wrap-anywhere rounded-2xl rounded-br-md bg-accent px-4 py-3 text-sm leading-relaxed">
                   {turn.question}
                 </p>
               </div>
@@ -135,6 +133,8 @@ export function ChatPanel({
 
               {turn.status === 'success' && (
                 <AnswerMessage
+                  turnId={turn.id}
+                  activeCitation={activeCitation}
                   answer={turn.answer}
                   documentNames={turn.documentNames}
                   onCitationClick={onCitationClick}
@@ -173,11 +173,10 @@ export function ChatPanel({
             </section>
           ))}
 
-          <div ref={bottomRef} />
         </div>
       )}
 
-      <div className="sticky bottom-0 bg-workspace px-4 pb-4 pt-3 sm:px-8">
+      <div className="max-h-full shrink-0 overflow-y-auto bg-workspace px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-3">
         <div className="mx-auto max-w-3xl space-y-2">
           {disabledReason && (
             <p role="status" className="text-xs text-muted-foreground">
@@ -196,7 +195,7 @@ export function ChatPanel({
               event.preventDefault()
               submitQuestion()
             }}
-            className="space-y-3 rounded-2xl border bg-background p-3 shadow-sm focus-within:border-primary/50"
+            className="space-y-2 rounded-2xl border bg-background p-3 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15"
           >
             <textarea
               ref={inputRef}
@@ -216,19 +215,19 @@ export function ChatPanel({
                   submitQuestion()
                 }
               }}
-              className="w-full resize-none bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground"
+              className="block w-full resize-none bg-transparent px-1 text-base outline-none placeholder:text-muted-foreground sm:text-sm"
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                 <Files className="size-3.5 shrink-0" />
 
                 {selection.mode === 'all'
                   ? `All documents (${selection.readyCount})`
-                  : `${selection.selectedIds.length} selected documents`}
+                  : `${selection.selectedIds.length} selected document${selection.selectedIds.length === 1 ? '' : 's'}`}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2">
                 {questionLength > 0 && (
                   <span
                     className={`text-xs tabular-nums ${
@@ -246,7 +245,7 @@ export function ChatPanel({
                   size="icon"
                   disabled={!canSend}
                   aria-label="Send question"
-                  className="rounded-xl"
+                  className="size-9 rounded-xl"
                 >
                   {isPending ? (
                     <LoaderCircle className="size-4 animate-spin" />
@@ -258,7 +257,12 @@ export function ChatPanel({
             </div>
           </form>
 
-          <p className="text-center text-[11px] text-muted-foreground">
+          {isTooLong && (
+            <p role="alert" className="text-xs text-destructive">
+              Shorten your question to {MAX_QUESTION_LENGTH} characters or fewer.
+            </p>
+          )}
+          <p className="text-center text-xs text-muted-foreground [@media(max-height:32rem)]:hidden">
             Answers are based on your selected documents.
             Verify important information using citations.
           </p>

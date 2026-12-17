@@ -28,7 +28,7 @@ export function DocumentScopeControls({
     <div
       role="group"
       aria-label="Document search scope"
-      className="flex gap-1 rounded-lg bg-muted p-1"
+      className="flex shrink-0 gap-1 whitespace-nowrap rounded-lg bg-muted p-1"
     >
       {options.map(option => (
         <button
@@ -36,11 +36,11 @@ export function DocumentScopeControls({
           type="button"
           aria-pressed={selection.mode === option.value}
           onClick={() => selection.setMode(option.value)}
-          className={`flex-1 rounded-md px-2 py-1.5 text-xs
+          className={`grow rounded-md px-2 py-2 text-xs
             font-medium transition-colors ${
               selection.mode === option.value
                 ? 'bg-background text-primary shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
+                : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'
             }`}
         >
           {option.label}

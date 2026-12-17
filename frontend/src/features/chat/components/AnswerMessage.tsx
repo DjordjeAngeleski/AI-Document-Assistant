@@ -14,12 +14,16 @@ import type {
 import type { CitationTarget } from '../types'
 
 interface AnswerMessageProps {
+  turnId: string
+  activeCitation: CitationTarget | null
   answer: QueryResponse
   documentNames: Record<string, string>
   onCitationClick: (target: CitationTarget) => void
 }
 
 export function AnswerMessage({
+  turnId,
+  activeCitation,
   answer,
   documentNames,
   onCitationClick,
@@ -29,12 +33,12 @@ export function AnswerMessage({
   }
 
   return (
-    <article className="flex items-start gap-3">
+    <article className="flex items-start gap-2 sm:gap-3">
       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
         <Sparkles className="size-5" />
       </div>
 
-      <div className="min-w-0 flex-1 space-y-4">
+      <div className="min-w-0 flex-1 space-y-4 wrap-anywhere">
         <p className="text-sm font-semibold">
           Document Assistant
         </p>
@@ -73,37 +77,44 @@ export function AnswerMessage({
 
         {answer.claims.map((claim, index) => (
           <div key={index} className="space-y-2">
-            <p className="whitespace-pre-wrap wrap-break-word text-sm leading-7">
+            <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">
               {claim.text}
             </p>
 
             {claim.sources.map((source, sourceIndex) => {
               const filename = getFilename(source)
+              const isActiveSource =
+                activeCitation?.turnId === turnId &&
+                activeCitation.claimIndex === index &&
+                activeCitation.sourceIndex === sourceIndex
 
               return (
                 <div
                   key={`${source.chunk_id}-${sourceIndex}`}
                   className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
                 >
-                  <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-
-                  <span className="wrap-break-word text-muted-foreground">
-                    {filename}
+                  <span className="flex min-w-0 max-w-full items-center gap-1.5 text-muted-foreground">
+                    <FileText className="size-3.5 shrink-0" />
+                    <span className="truncate" title={filename}>{filename}</span>
                   </span>
 
                   {source.pages.map(pageNumber => (
                     <button
                       key={pageNumber}
                       type="button"
+                      aria-current={isActiveSource && activeCitation.pageNumber === pageNumber ? 'true' : undefined}
                       aria-label={`Open ${filename}, page ${pageNumber}`}
                       onClick={() =>
                         onCitationClick({
+                          turnId,
+                          claimIndex: index,
+                          sourceIndex,
                           source,
                           filename,
                           pageNumber,
                         })
                       }
-                      className="rounded-sm font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+                      className="rounded-md bg-accent px-2 py-1.5 font-medium text-primary transition-colors hover:bg-primary/15 aria-current:bg-primary aria-current:text-white"
                     >
                       Page {pageNumber}
                     </button>

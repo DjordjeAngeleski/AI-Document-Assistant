@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Document, Page, pdfjs } from 'react-pdf'
 
@@ -56,7 +56,7 @@ function PdfError() {
   return (
     <div
       role="alert"
-      className="p-8 text-center text-sm text-destructive"
+      className="max-w-72 p-6 text-center text-sm text-destructive"
     >
       Unable to display this PDF.
       The document may be unavailable or unsupported.
@@ -75,6 +75,32 @@ export function PdfViewer({
 
   const { containerRef, width } = useContainerWidth()
 
+  // A new click creates a fresh target, even for the same page and source.
+  // Keep the guard above Page so zoom and page remounts cannot re-center it.
+  const scrolledTarget = useRef<CitationTarget | null>(null)
+  const firstHighlightRef = useRef<HTMLDivElement>(null)
+  const [renderedPage, setRenderedPage] = useState<number | null>(null)
+
+  useLayoutEffect(() => {
+    const pane = containerRef.current
+    const highlight = firstHighlightRef.current
+    if (
+      !pane || !highlight ||
+      renderedPage !== pageNumber || pageNumber !== citation.pageNumber ||
+      scrolledTarget.current === citation
+    ) return
+
+    const box = highlight.getBoundingClientRect()
+    const bounds = pane.getBoundingClientRect()
+    scrolledTarget.current = citation
+    pane.scrollTo({
+      top: pane.scrollTop + box.top - bounds.top -
+        Math.max(16, (pane.clientHeight - box.height) / 2),
+      left: pane.scrollLeft + box.left - bounds.left -
+        Math.max(16, (pane.clientWidth - box.width) / 2),
+    })
+  }, [citation, containerRef, pageNumber, renderedPage])
+
   const fileUrl = getDocumentFileUrl(
     citation.source.document_id,
   )
@@ -83,6 +109,13 @@ export function PdfViewer({
     1,
     Math.floor((width - PAGE_PADDING) * zoom),
   )
+
+  function navigate(page: number) {
+    // A manual page turn cancels a pending jump, even if rendering is slow.
+    scrolledTarget.current = citation
+    setRenderedPage(null)
+    onPageChange(page)
+  }
 
   function changeZoom(delta: number) {
     setZoom(previous =>
@@ -94,8 +127,8 @@ export function PdfViewer({
   }
 
   return (
-    <div className="flex h-[70svh] min-h-0 flex-col lg:h-full">
-      <header className="flex shrink-0 items-center gap-3 border-b bg-background p-4">
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex shrink-0 items-center gap-3 border-b bg-background p-3 lg:p-4">
         <FileText className="size-5 shrink-0 text-primary" />
 
         <div className="min-w-0 flex-1">
@@ -114,7 +147,7 @@ export function PdfViewer({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-lg"
           aria-label="Close PDF viewer"
           onClick={onClose}
         >
@@ -122,33 +155,33 @@ export function PdfViewer({
         </Button>
       </header>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-background px-3 py-2">
+      <div role="group" aria-label="PDF controls" className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b bg-background px-2 py-2 lg:px-3">
         <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-lg"
             aria-label="Previous page"
             disabled={numPages === null || pageNumber <= 1}
-            onClick={() => onPageChange(pageNumber - 1)}
+            onClick={() => navigate(pageNumber - 1)}
           >
             <ChevronLeft className="size-4" />
           </Button>
 
-          <span className="min-w-16 text-center text-xs tabular-nums">
+          <span aria-live="polite" className="min-w-14 text-center text-xs tabular-nums">
             {pageNumber} / {numPages ?? '—'}
           </span>
 
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-lg"
             aria-label="Next page"
             disabled={
               numPages === null ||
               pageNumber >= numPages
             }
-            onClick={() => onPageChange(pageNumber + 1)}
+            onClick={() => navigate(pageNumber + 1)}
           >
             <ChevronRight className="size-4" />
           </Button>
@@ -158,9 +191,9 @@ export function PdfViewer({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-lg"
             aria-label="Zoom out"
-            disabled={zoom <= MIN_ZOOM}
+            disabled={numPages === null || zoom <= MIN_ZOOM}
             onClick={() => changeZoom(-ZOOM_STEP)}
           >
             <Minus className="size-4" />
@@ -169,9 +202,10 @@ export function PdfViewer({
           <button
             type="button"
             title="Reset zoom"
-            aria-label="Reset zoom to fit width"
+            aria-label={`Zoom ${Math.round(zoom * 100)}%. Reset zoom to fit width`}
+            disabled={numPages === null}
             onClick={() => setZoom(1)}
-            className="min-w-12 rounded-md px-2 py-1 text-xs tabular-nums hover:bg-muted"
+            className="min-w-12 rounded-md px-1 py-2 text-xs tabular-nums hover:bg-muted"
           >
             {Math.round(zoom * 100)}%
           </button>
@@ -179,9 +213,9 @@ export function PdfViewer({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-lg"
             aria-label="Zoom in"
-            disabled={zoom >= MAX_ZOOM}
+            disabled={numPages === null || zoom >= MAX_ZOOM}
             onClick={() => changeZoom(ZOOM_STEP)}
           >
             <Plus className="size-4" />
@@ -191,7 +225,10 @@ export function PdfViewer({
 
       <div
         ref={containerRef}
-        className="min-h-0 flex-1 overflow-auto"
+        role="region"
+        aria-label="PDF page"
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-auto overscroll-contain [scrollbar-gutter:stable] focus-visible:-outline-offset-2"
       >
         <div className="mx-auto w-max min-w-full p-4">
           <Document
@@ -224,12 +261,16 @@ export function PdfViewer({
                   <Page
                     pageNumber={pageNumber}
                     width={pageWidth}
+                    onRenderSuccess={page => setRenderedPage(page.pageNumber)}
                     renderTextLayer
                     renderAnnotationLayer={false}
                     loading={<PdfLoading />}
                     error={<PdfError />}
                   >
-                      <PdfHighlightLayer spans={citation.source.spans}/>
+                    <PdfHighlightLayer
+                      spans={citation.source.spans}
+                      firstHighlightRef={firstHighlightRef}
+                    />
                   </Page>
                 </div>
               )}

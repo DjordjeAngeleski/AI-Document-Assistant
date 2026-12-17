@@ -1,4 +1,4 @@
-import { Upload, Sparkles, FileText, Info } from 'lucide-react'
+import { Sparkles, FileText, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 interface FirstUseScreenProps {
@@ -25,15 +25,15 @@ export function FirstUseScreen({
   uploadZone,
 }: FirstUseScreenProps) {
   return (
-    <div className="flex min-h-full items-center justify-center px-6 py-12 lg:px-10">
-      <div className="grid w-full max-w-5xl items-center gap-8 xl:grid-cols-[1.2fr_1fr]">
+    <div className="flex min-h-full shrink-0 items-center justify-center px-4 py-7 sm:px-8 sm:py-10 xl:px-10">
+      <div className="grid w-full max-w-xl items-center gap-8 md:max-w-5xl md:grid-cols-[1.2fr_1fr] xl:gap-12">
         <section className="space-y-6">
           <div className="space-y-3">
             <span className="text-xs font-semibold uppercase tracking-widest text-primary">
               Get started
             </span>
 
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
               Ask your PDFs.
               <br />
               Check the source.
@@ -45,16 +45,7 @@ export function FirstUseScreen({
             </p>
           </div>
 
-          <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-primary/40 bg-background p-6">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-accent text-primary">
-              <Upload className="size-5" />
-            </div>
-
-            <p className="text-sm font-medium">
-              Drag and drop PDF files here
-            </p>
-            {uploadZone}
-          </div>
+          {uploadZone}
 
           <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0" />
@@ -76,7 +67,7 @@ export function FirstUseScreen({
             <div className="space-y-2 rounded-lg border bg-background p-4">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Sparkles className="size-3 text-primary" />
-                Example answer
+                Example answer and citation
               </div>
 
               <p className="text-sm font-medium">
@@ -88,14 +79,14 @@ export function FirstUseScreen({
                 <span className="text-muted-foreground">
                   Travel Policy.pdf
                 </span>
-                <span className="text-primary underline">
-                  Page 2
+                <span className="font-medium text-muted-foreground">
+                  · Page 2
                 </span>
               </div>
             </div>
 
             <div className="space-y-3 rounded-lg border bg-white p-4 text-slate-900">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Original PDF / Page 2
               </p>
 

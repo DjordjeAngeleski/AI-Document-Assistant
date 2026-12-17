@@ -1,3 +1,4 @@
+import type { Ref } from "react"
 import { usePageContext } from "react-pdf"
 
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/features/pdf-viewer/utils/highlightGeometry"
 
 interface PdfHighlightLayerProps {
+  firstHighlightRef?: Ref<HTMLDivElement>
   spans: readonly {
     page_number: number
     bbox: BoundingBox
@@ -15,6 +17,7 @@ interface PdfHighlightLayerProps {
 
 export function PdfHighlightLayer({
   spans,
+  firstHighlightRef,
 }: PdfHighlightLayerProps) {
   const context = usePageContext()
 
@@ -65,9 +68,10 @@ export function PdfHighlightLayer({
       className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
     >
       {Array.from(highlights.entries()).map(
-        ([key, rectangle]) => (
+        ([key, rectangle], index) => (
           <div
             key={key}
+            ref={index === 0 ? firstHighlightRef : undefined}
             className="absolute rounded-sm border border-amber-500/50 bg-yellow-400/30"
             style={{
               left: `${rectangle.left}%`,

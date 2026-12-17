@@ -25,6 +25,9 @@ export type ChatTurn = ChatTurnBase & (
 )
 
 export interface CitationTarget {
+  turnId: string
+  claimIndex: number
+  sourceIndex: number
   source: CitationResponse
   filename: string
   pageNumber: number
