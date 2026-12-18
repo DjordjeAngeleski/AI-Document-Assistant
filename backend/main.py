@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.config import CORS_ORIGINS
 
 app = FastAPI(
-    title="RAG PDF Chatbot",
+    title="AI Document Assistant",
     description="AI Document Assistant API",
     version="0.1.0",
     lifespan=lifespan,
