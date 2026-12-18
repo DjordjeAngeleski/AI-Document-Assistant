@@ -1,95 +1,138 @@
-# RAG PDF Chatbot
+# AI Document Assistant
 
-## AI core stabilization
+[`Python 3.13`](requirements.txt) [`React 19`](frontend/package.json) [`Cloudflare Workers AI`](docs/TECHNICAL_DOCUMENTATION.md#5-retrieval-and-answer-generation)
 
-The core indexes PDFs with Docling, Tesseract, BGE-M3 and Qdrant. Questions use
-dense and BM25 retrieval, RRF, reranking and cited GPT-OSS answers. The API and
-PDF viewer are separate project phases.
+Ask questions about your PDFs in plain language, then click a citation to check each claim against the highlighted passage in the original document.
 
-### Offline verification
+[Demo](#demo) · [Getting started](#getting-started) · [Evaluation](#evaluation-and-testing) · [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md)
 
-Use Python 3.13.2 and the direct dependency versions in `requirements.txt`.
-Install Tesseract with English language data and configure `TESSERACT_PATH` if
-needed. Offline runs require cached Docling assets, the BAAI/bge-m3 tokenizer
-and the tiktoken o200k_harmony encoding. No Cloudflare or Qdrant credentials
-are needed for the offline suite. From the repository root in PowerShell run
+![A two-part answer with the EUR 85 nightly hotel limit highlighted on page 2 of the operations handbook](docs/screenshots/citation-verification.webp)
+
+*The answer gives the EUR 85 nightly limit. The highlighted policy also explains which fees count and who can approve an exception.*
+
+## Demo
+
+**[Watch the 33-second demo](docs/demo.mp4)** · [Download MP4](docs/demo.mp4?raw=true)
+
+See how to upload a handbook, ask when nightly backups run and verify the schedule on page 8.
+
+## Key features
+
+- **Choose your sources.** Add or remove PDFs and search all indexed documents or a selection.
+- **Read scans and structured PDFs.** Parsing preserves headings and tables, with English OCR for scanned text.
+- **Search by meaning and keyword.** Hybrid retrieval combines semantic search and BM25 using Reciprocal Rank Fusion (RRF), then reranks the results.
+- **Verify each claim.** Page citations open the original PDF beside the answer and highlight the cited passages.
+- **Identify gaps and conflicts.** The assistant can flag unanswered parts, report insufficient evidence or cite conflicting statements.
+
+## System architecture
+
+[![React and FastAPI workflows for PDF indexing, hybrid retrieval, answer generation and citation highlighting](docs/ai-document-assistant-architecture.svg)](docs/ai-document-assistant-architecture.svg)
+
+**Indexing.** FastAPI saves each PDF locally and tracks its status in SQLite. Background processing creates page-aware chunks of up to 512 tokens and stores text, embeddings and coordinates in Qdrant. A PDF becomes searchable only after indexing succeeds and the server confirms the original is available.
+
+**Question answering.** By default, the retrieval-augmented generation (RAG) pipeline reranks up to 20 candidates. GPT-OSS 120B generates a response from up to five passages. FastAPI checks that every cited ID belongs to those passages before returning the answer.
+
+## Application screenshots
+
+| Upload your first PDF | Manage the knowledge base | Follow multiple citations |
+| --- | --- | --- |
+| [![First upload screen with an example citation](docs/screenshots/welcome-screen-first-time.webp)](docs/screenshots/welcome-screen-first-time.webp) | [![Two of three PDFs selected for search](docs/screenshots/knowledge-base.webp)](docs/screenshots/knowledge-base.webp) | [![Hotel and training policies cited separately on pages 2 and 12](docs/screenshots/rag-answer.webp)](docs/screenshots/rag-answer.webp) |
+
+[View the citation and highlighted PDF side by side](docs/screenshots/citation-verification.webp)
+
+## Technology stack
+
+| Responsibility | Technologies |
+| --- | --- |
+| Frontend and PDF viewer | React, TypeScript, Vite, Tailwind CSS, TanStack Query, React-PDF, PDF.js |
+| API and document storage | FastAPI, Pydantic, Uvicorn, SQLite, local filesystem |
+| Document processing | pypdf, Docling, Tesseract OCR, Hugging Face Transformers |
+| Retrieval and vector storage | Qdrant, dense vectors, BM25, RRF |
+| Models on Cloudflare Workers AI | BGE-M3 for embeddings, BGE Reranker Base for reranking, GPT-OSS 120B for generation and optional planning |
+| Testing and evaluation | pytest, Oxlint, TypeScript, Python evaluation runner and offline replay |
+
+## Evaluation and testing
+
+The [benchmark](evaluation/phase08_evaluation.json) contains **40 questions and 98 reference facts** across three PDFs. The holdout tests new questions on the same PDFs, so these results may differ on other document collections. The [automated runner](evaluation/runner.py) records retrieval rankings and generated answers, then scores evidence coverage, response status and citation structure.
+
+| Baseline metric | Development (30 questions) | Holdout (10 questions) |
+| --- | ---: | ---: |
+| Mean evidence coverage in the final context | 79.5% | 88.5% |
+| Questions with evidence for every reference fact | 19/28 | 8/10 |
+| Responses matching the expected answer status | 24/30 | 10/10 |
+
+Coverage is the share of reference facts supported by retrieved passages, averaged per question. On the development set, coverage fell from **94.0%** in the top 20 results to **79.5%** in the final five. Two development questions had no supporting facts. They count toward status matching because the expected response was `insufficient_evidence`.
+
+**Answer quality.** All 68 development citations passed structural checks. A reviewer found that answers fully expressed 18 of 25 required facts for multi-part questions and 9 of 26 for summaries. Valid references and matching statuses alone cannot establish answer correctness.
+
+**Why planning is opt-in.** The experimental planner can split multi-part questions or sample sections for summaries. On the eight holdout questions with comparable traces, both variants averaged 85.6% evidence coverage. With planning enabled, mean latency rose from 7.11 to 12.99 seconds and reported LLM usage increased. Baseline retrieval remains the default. To try planning, add `RAG_PLANNING=1` to the root `.env` and restart FastAPI.
+
+**Software tests.** In the [clean-clone check](docs/TECHNICAL_DOCUMENTATION.md#local-verification), 258 Python tests passed and one was skipped. Frontend lint, the production build and a separate live upload-to-citation check also passed.
+
+## Getting started
+
+The verified Windows setup used Git, Python **3.13.2** with the `py` launcher, Node.js **22.14.0**, npm **10.9.2** and Tesseract **5.4.0** with English language data (`eng`). You also need a reachable Qdrant server with native BM25 and RRF support (tested with **1.20.3**) and a Cloudflare Workers AI account.
+
+### 1. Install dependencies
+
+Run these commands in PowerShell.
 
 ```powershell
-$env:HF_HUB_OFFLINE = "1"
-$env:RUN_EMBEDDING_INTEGRATION = "0"
-python -m pytest -q tests
+git clone https://github.com/DjordjeAngeleski/AI-Document-Assistant.git
+Set-Location AI-Document-Assistant
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+Push-Location frontend
+npm ci
+Copy-Item .env.example .env
+Pop-Location
 ```
 
-Copy `.env.example` to a local `.env` only when setting up a new environment.
-Importing experiments does not run them. Explicit execution of AI experiments
-can consume quota, and Qdrant experiments can create collections or indexes.
+### 2. Configure services
 
-### Application contract for Phase 06 (mandatory)
+Edit the root `.env` copied from [.env.example](.env.example). Keep credentials out of the frontend.
 
-Only successfully indexed documents may be searchable through the application.
+| Setting | Value |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Account ID and token authorized to run the three Workers AI models above. |
+| `QDRANT_URL`, `QDRANT_API_KEY` | REST endpoint and key with permission to manage collections, indexes and points. |
+| `QDRANT_COLLECTION` | Keep `rag_documents` or choose a dedicated collection. FastAPI creates it if missing. |
+| `LLM_MODEL` | Keep `@cf/openai/gpt-oss-120b`. |
+| `TESSERACT_PATH` | Leave blank if `tesseract` is on `PATH`. Otherwise set it to the executable, for example `"C:/Program Files/Tesseract-OCR/tesseract.exe"`. |
 
-1. Assign a new document ID per upload. Keep it ineligible until the original
-   PDF is available and `index_pdf` returns a positive count after every batch
-   completes. An empty extraction raises `ValueError`. Qdrant upserts, payload
-   index creation and deletion require `COMPLETED`. Treat `ACKNOWLEDGED` and
-   `WAIT_TIMEOUT` as unconfirmed, even with `wait=True`.
-2. Resolve eligible IDs on the server for every application search. Exclude
-   processing, failed, unconfirmed and deleted documents. If readiness cannot
-   be established, fail closed. Point counts alone cannot establish readiness.
-3. For "all documents", pass the explicit eligible IDs. For a selected subset,
-   intersect it with those IDs. Pass the result to `RAGService.answer` or
-   `RetrievalService.retrieve`. Preserve `[]` for an empty selection. Never
-   convert it to `None`, which means unrestricted collection search in the core.
-4. Test both retrieval branches with one ready document and one interrupted
-   upload. A failed second batch can leave the first 64 points in Qdrant.
-   Neither an all-documents search nor an explicit request for the failed
-   document may surface those points. Empty selections must skip model calls.
+Keep the default in `frontend/.env`. The [template](frontend/.env.example) sets `VITE_API_BASE_URL=http://127.0.0.1:8000`. Allow network access on first use for Docling assets, the BGE-M3 tokenizer and the tiktoken encoding.
 
-Phase 06 owns readiness tracking. The core does not roll back partial writes,
-retry uncertain operations or maintain a document registry.
+### 3. Start the application
 
-### Questions, evidence and citations
+Start both terminals at the repository root. In **terminal 1**, run a single API process.
 
-- `RAGService.answer` and `RetrievalService.retrieve` accept up to 1,000 Unicode
-  code points after trimming outer whitespace. This allows multi-part questions
-  and rejects large pastes before embedding, without loading a query tokenizer.
-  It is a practical input bound. Actual token counts and reranker truncation
-  depend on language, content and model.
-- For nonempty contexts, `PreparedContext.text` is a compact JSON array of
-  records with `id` and `text`. The 4,096-token evidence budget counts this
-  exact array, including escaping and delimiters. The question, system message
-  and generation budget are separate. The user message contains the escaped
-  question and the array under `sources`. Empty contexts bypass generation.
-- IDs such as `S1` still resolve to the original chunks and PDF spans.
-  Structured boundaries reduce ambiguity. They cannot prevent all prompt
-  injection. Conflict responses require two distinct cited claims after case
-  and whitespace normalization. Claims may share a source. These checks do
-  not establish semantic contradiction or factual support.
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
 
-### Controlled reindexing plan (requires approval)
+In **terminal 2**, check the API and start the frontend.
 
-Standalone headings now retain their source spans. UUIDv5 still uses document
-ID, zero-based chunk index and contextualized text. An inserted heading shifts
-subsequent indices and therefore changes their IDs.
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+Set-Location frontend
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
 
-| Fixture | Before | After | Effect |
-| --- | ---: | ---: | --- |
-| `long_mixed_topics.pdf` | 77 | 78 | New page-one title at 0. Previous 0-76 moved to 1-77. All previous IDs changed. |
-| Seven other tracked PDFs combined | 37 | 37 | Text, metadata and IDs unchanged for identical document IDs. |
+Open the app at [http://127.0.0.1:5173](http://127.0.0.1:5173). The API runs at `http://127.0.0.1:8000` with [interactive API docs](http://127.0.0.1:8000/docs).
 
-The page-12 training passage moved from 43 to 44. The hybrid experiment finds
-it by content. Historical metrics in [FUTURE_IMPROVEMENTS.md](docs/FUTURE_IMPROVEMENTS.md)
-refer to the original index.
+**Try the demo question.** Upload the [sample handbook](tests/fixtures/long_mixed_topics.pdf), wait for indexing, then ask *“When do nightly backup jobs run?”* Open the page 8 citation to verify **02:00 local time**. Indexing and questions consume Workers AI quota.
 
-1. Compare each original PDF's chunk IDs, text and provenance offline using
-   the same document ID and pinned environment. Record affected documents.
-2. After approval for remote writes and embedding quota, build a separate
-   empty collection with the existing schema. Populate it from the original
-   PDFs for every document intended to be searchable. Keep the old collection
-   intact. Upserting shifted IDs in place would leave obsolete points.
-3. Verify completed writes, exact ID sets, counts, title provenance, page-12
-   training evidence and document filtering. Run approved live retrieval and
-   citation checks. Do not switch readers if any step fails.
-4. After review, point readers and writers at the verified collection together.
-   Retain the original collection for reversal. Any deletion requires separate
-   approval. Rebaseline ranking measurements against the new chunk set.
+For OCR checks, startup issues and configuration details, see the [installation guide](docs/TECHNICAL_DOCUMENTATION.md#3-installation-and-configuration).
+
+## Scope and limitations
+
+AI Document Assistant runs locally for one user without authentication. Keep it on a trusted machine. Parsing and OCR run locally, but Cloudflare Workers AI receives extracted text and questions. Qdrant stores text, vectors and source metadata.
+
+Each question is independent. Scan quality can affect extraction, highlights can span a whole table, and retrieval can miss details spread across sections. Check important claims against the original pages.
+
+## Documentation
+
+- [Technical reference](docs/TECHNICAL_DOCUMENTATION.md) · [API contracts](docs/TECHNICAL_DOCUMENTATION.md#6-api-and-frontend-integration)
+- [Dataset and scoring protocol](evaluation/README.md) · [Runner and offline replay](evaluation/README_RUNNER.md) · [Recorded results](docs/TECHNICAL_DOCUMENTATION.md#recorded-results)
+- [Future improvements](docs/FUTURE_IMPROVEMENTS.md)
