@@ -8,7 +8,7 @@ Ask questions about your PDFs in plain language, then click a citation to check 
 
 ![A two-part answer with the EUR 85 nightly hotel limit highlighted on page 2 of the operations handbook](docs/screenshots/citation-verification.webp)
 
-*The answer gives the EUR 85 nightly limit. The highlighted policy also explains which fees count and who can approve an exception.*
+*An answer with separate page citations and the original supporting passage highlighted in the PDF viewer.*
 
 ## Demo
 
@@ -38,8 +38,6 @@ See how to upload a handbook, ask when nightly backups run and verify the schedu
 | --- | --- | --- |
 | [![First upload screen with an example citation](docs/screenshots/welcome-screen-first-time.webp)](docs/screenshots/welcome-screen-first-time.webp) | [![Two of three PDFs selected for search](docs/screenshots/knowledge-base.webp)](docs/screenshots/knowledge-base.webp) | [![Hotel and training policies cited separately on pages 2 and 12](docs/screenshots/rag-answer.webp)](docs/screenshots/rag-answer.webp) |
 
-[View the citation and highlighted PDF side by side](docs/screenshots/citation-verification.webp)
-
 ## Technology stack
 
 | Responsibility | Technologies |
@@ -61,11 +59,11 @@ The [benchmark](evaluation/phase08_evaluation.json) contains **40 questions and 
 | Questions with evidence for every reference fact | 19/28 | 8/10 |
 | Responses matching the expected answer status | 24/30 | 10/10 |
 
-Coverage is the share of reference facts supported by retrieved passages, averaged per question. On the development set, coverage fell from **94.0%** in the top 20 results to **79.5%** in the final five. Two development questions had no supporting facts. They count toward status matching because the expected response was `insufficient_evidence`.
+Evidence coverage is the proportion of reference facts supported by the retrieved context, averaged across questions with reference facts. Two development questions without reference facts are included in response-status scoring but excluded from evidence-coverage metrics.
 
-**Answer quality.** All 68 development citations passed structural checks. A reviewer found that answers fully expressed 18 of 25 required facts for multi-part questions and 9 of 26 for summaries. Valid references and matching statuses alone cannot establish answer correctness.
+**Citation validation.** All 68 development citation references passed structural checks. Evidence coverage, valid citation references and matching response statuses are not measures of semantic answer accuracy. See the [recorded results](docs/TECHNICAL_DOCUMENTATION.md#recorded-results) for the manual answer-quality assessment and retrieval analysis.
 
-**Why planning is opt-in.** The experimental planner can split multi-part questions or sample sections for summaries. On the eight holdout questions with comparable traces, both variants averaged 85.6% evidence coverage. With planning enabled, mean latency rose from 7.11 to 12.99 seconds and reported LLM usage increased. Baseline retrieval remains the default. To try planning, add `RAG_PLANNING=1` to the root `.env` and restart FastAPI.
+**Experimental retrieval.** Query planning, decomposition and global retrieval are available through `RAG_PLANNING=1` in the root `.env`. Baseline retrieval remains the default based on the holdout comparison of evidence coverage, latency and reported model usage. Restart FastAPI after changing the setting.
 
 **Software tests.** In the [clean-clone check](docs/TECHNICAL_DOCUMENTATION.md#local-verification), 258 Python tests passed and one was skipped. Frontend lint, the production build and a separate live upload-to-citation check also passed.
 
@@ -75,16 +73,16 @@ The verified Windows setup used Git, Python **3.13.2**, Node.js **22.14.0**, npm
 
 ### 1. Install dependencies
 
-Run these commands in PowerShell.
+Run these commands in PowerShell with Python 3.13 available as `python`.
 
 ```powershell
 git clone https://github.com/DjordjeAngeleski/AI-Document-Assistant.git
 Set-Location AI-Document-Assistant
-py -3.13 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 Push-Location frontend
-npm ci
+npm.cmd ci
 Copy-Item .env.example .env
 Pop-Location
 ```
@@ -97,7 +95,7 @@ Edit the root `.env` copied from [.env.example](.env.example). Keep credentials 
 | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Account ID and token authorized to run the three Workers AI models above. |
 | `QDRANT_URL`, `QDRANT_API_KEY` | REST endpoint and key with permission to manage collections, indexes and points. |
-| `QDRANT_COLLECTION` | Keep `rag_documents` or choose a dedicated collection. FastAPI creates it if missing. |
+| `QDRANT_COLLECTION` | Keep `rag_documents` or choose a dedicated collection. Keep application data separate from evaluation data. FastAPI creates the collection if missing. |
 | `LLM_MODEL` | Keep `@cf/openai/gpt-oss-120b`. |
 | `TESSERACT_PATH` | Leave blank if `tesseract` is on `PATH`. Otherwise set it to the executable, for example `"C:/Program Files/Tesseract-OCR/tesseract.exe"`. |
 
@@ -116,7 +114,7 @@ In **terminal 2**, check the API and start the frontend.
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/health
 Set-Location frontend
-npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 Open the app at [http://127.0.0.1:5173](http://127.0.0.1:5173). The API runs at `http://127.0.0.1:8000` with [interactive API docs](http://127.0.0.1:8000/docs).
