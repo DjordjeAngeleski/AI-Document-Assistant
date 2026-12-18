@@ -1,3 +1,4 @@
 # Local evaluation traces, chunk payloads and index metadata.
 artifacts/
 __pycache__/
+/documents/compressed.tracemonkey-pldi-09.pdf
