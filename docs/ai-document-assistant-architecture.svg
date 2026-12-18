@@ -1,0 +1,339 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1170" viewBox="0 0 1920 1170" font-family="Segoe UI, Arial, Liberation Sans, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">AI Document Assistant — system architecture</title>
+<desc id="desc">The React and TypeScript web application calls FastAPI for all document, question and PDF requests. Background ingestion parses the PDF with Docling and Tesseract, chunks it with page coordinates, and indexes embeddings and text in Qdrant. For eligible documents, Qdrant fuses dense and BM25 results. FastAPI reranks them, builds context, generates an answer and validates citation IDs. Clicking a citation opens the original PDF through FastAPI and highlights the cited coordinates in the viewer. SQLite tracks indexing status. Cloudflare Workers AI provides embedding, reranking and generation models.</desc>
+<defs><filter id="soft-shadow" x="-15%" y="-25%" width="130%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4"/></filter></defs>
+<rect x="0" y="0" width="1920" height="1170" rx="0" fill="#F5F7FA" stroke="none" stroke-width="1.6" />
+<g id="header">
+<rect x="44" y="37" width="70" height="70" rx="18" fill="#DDF5EB" stroke="none" stroke-width="1.6" />
+<g transform="translate(57 50) scale(1.8333333333333333)">
+<path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17" fill="none" stroke="#067454" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="135" y="70" font-size="40" font-weight="700" fill="#142434" text-anchor="start" letter-spacing="-0.9">AI Document Assistant</text>
+<text x="136" y="103" font-size="24" font-weight="400" fill="#485D70" text-anchor="start">System architecture</text>
+<path d="M781 75 L828 75" fill="none" stroke="#487FCC" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(838 75) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#487FCC"/></g>
+<text x="855" y="83" font-size="23" font-weight="600" fill="#485D70" text-anchor="start">Ingestion &amp; indexing</text>
+<path d="M1141 75 L1188 75" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1198 75) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<text x="1215" y="83" font-size="23" font-weight="600" fill="#485D70" text-anchor="start">Questions &amp; retrieval</text>
+<path d="M1504 75 L1551 75" fill="none" stroke="#0C916D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1561 75) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<text x="1578" y="83" font-size="23" font-weight="600" fill="#485D70" text-anchor="start">Metadata, PDFs &amp; citations</text>
+<path d="M44 134 H1876" fill="none" stroke="#DAE3E9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g id="web-application">
+<g transform="translate(67 195)">
+<ellipse rx="21" ry="8" fill="none" stroke="#019EC6" stroke-width="2.1" transform="rotate(0)"/>
+<ellipse rx="21" ry="8" fill="none" stroke="#019EC6" stroke-width="2.1" transform="rotate(60)"/>
+<ellipse rx="21" ry="8" fill="none" stroke="#019EC6" stroke-width="2.1" transform="rotate(120)"/>
+<circle cx="0" cy="0" r="4" fill="#019EC6" stroke="none" stroke-width="0"/>
+</g>
+<rect x="99" y="177" width="37" height="37" rx="4" fill="#3178C6" stroke="none" stroke-width="1.6" />
+<text x="133" y="209" font-size="21" font-weight="700" fill="#ffffff" text-anchor="end" letter-spacing="-0.8">TS</text>
+<text x="153" y="193" font-size="27" font-weight="700" fill="#142434" text-anchor="start" letter-spacing="-0.5">Web application</text>
+<text x="154" y="219" font-size="20" font-weight="400" fill="#485D70" text-anchor="start">React + TypeScript</text>
+<g id="knowledge-base">
+<rect x="44" y="247" width="328" height="192" rx="18" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="44" y="244" width="328" height="192" rx="18" fill="#ffffff" stroke="#DAE3E9" stroke-width="1.6" />
+<rect x="64" y="266" width="52" height="52" rx="14.040000000000001" fill="#E3F7EF" stroke="none" stroke-width="1.6" />
+<g transform="translate(74.66 276.66) scale(1.2783333333333333)">
+<path d="M3 4h4v16H3z M8 4h4v16H8z M14 5l4-1 4 15-4 1z M3 8h4 M8 16h4" fill="none" stroke="#067454" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="128" y="301" font-size="26" font-weight="600" fill="#142434" text-anchor="start" letter-spacing="-0.45">Knowledge Base</text>
+<path d="M68 333H348" fill="none" stroke="#DAE3E9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+<text x="208" y="372" font-size="22" font-weight="400" fill="#485D70" text-anchor="middle">Upload and manage PDFs</text>
+<text x="208" y="404" font-size="22" font-weight="400" fill="#485D70" text-anchor="middle">Track indexing status</text>
+</g>
+<g id="chat-interface">
+<rect x="44" y="468" width="328" height="250" rx="18" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="44" y="465" width="328" height="250" rx="18" fill="#ffffff" stroke="#DAE3E9" stroke-width="1.6" />
+<rect x="64" y="487" width="52" height="52" rx="14.040000000000001" fill="#F1EBFC" stroke="none" stroke-width="1.6" />
+<g transform="translate(74.66 497.66) scale(1.2783333333333333)">
+<path d="M6 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-8l-5 3z M7 9h10 M7 13h6" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="128" y="522" font-size="26" font-weight="600" fill="#142434" text-anchor="start" letter-spacing="-0.45">Chat interface</text>
+<rect x="142" y="563" width="200" height="42" rx="12" fill="#F0ECFC" stroke="none" stroke-width="1.6" />
+<rect x="165" y="580" width="111" height="7" rx="3.5" fill="#B6A2E1" stroke="none" stroke-width="1.6" />
+<rect x="287" y="580" width="34" height="7" rx="3.5" fill="#B6A2E1" stroke="none" stroke-width="1.6" />
+<g transform="translate(70.5 624.5) scale(1.2083333333333333)">
+<path d="M10 3c.9 6.5 2.5 8.1 9 9-6.5.9-8.1 2.5-9 9-.9-6.5-2.5-8.1-9-9 6.5-.9 8.1-2.5 9-9z M19 2v6 M16 5h6 M20 17v4 M18 19h4" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<rect x="113" y="630" width="211" height="7" rx="3.5" fill="#BDC8D3" stroke="none" stroke-width="1.6" />
+<rect x="113" y="651" width="154" height="7" rx="3.5" fill="#CBD4DE" stroke="none" stroke-width="1.6" />
+<rect x="113" y="672" width="94" height="7" rx="3.5" fill="#CBD4DE" stroke="none" stroke-width="1.6" />
+<rect x="220" y="662" width="65" height="29" rx="7" fill="#E3F7EF" stroke="none" stroke-width="1.6" />
+<text x="252" y="683" font-size="18" font-weight="600" fill="#067454" text-anchor="middle">p. 12</text>
+</g>
+<g id="open-citation">
+<path d="M112 718 L112 792" fill="none" stroke="#0C916D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(112 802) rotate(90) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<text x="133" y="768" font-size="21" font-weight="600" fill="#067454" text-anchor="start">Open citation</text>
+</g>
+<g id="pdf-viewer">
+<rect x="44" y="808" width="328" height="321" rx="18" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="44" y="805" width="328" height="321" rx="18" fill="#ffffff" stroke="#DAE3E9" stroke-width="1.6" />
+<rect x="64" y="825" width="52" height="52" rx="14.040000000000001" fill="#E3F7EF" stroke="none" stroke-width="1.6" />
+<g transform="translate(74.66 835.66) scale(1.2783333333333333)">
+<path d="M3 8V4a1 1 0 0 1 1-1h4 M16 3h4a1 1 0 0 1 1 1v4 M21 16v4a1 1 0 0 1-1 1h-4 M8 21H4a1 1 0 0 1-1-1v-4 M6 12h12 M7 8h7 M7 16h9" fill="none" stroke="#067454" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="128" y="860" font-size="26" font-weight="600" fill="#142434" text-anchor="start" letter-spacing="-0.45">PDF Viewer</text>
+<rect x="70" y="895" width="276" height="136" rx="10" fill="#EFF4F6" stroke="none" stroke-width="1.6" />
+<rect x="104" y="907" width="208" height="112" rx="4" fill="#ffffff" stroke="#D5DEE5" stroke-width="1.25" />
+<rect x="120" y="924" width="91" height="8" rx="3" fill="#9BAFBE" stroke="none" stroke-width="1.6" />
+<text x="295" y="934" font-size="16" font-weight="600" fill="#536879" text-anchor="end">p. 12</text>
+<rect x="119" y="949" width="178" height="6" rx="3" fill="#CAD6DF" stroke="none" stroke-width="1.6" />
+<rect x="115" y="963" width="178" height="15" rx="2" fill="#A3EDCF" stroke="none" stroke-width="1.6" />
+<rect x="119" y="968" width="169" height="5" rx="2.5" fill="#3F8E77" stroke="none" stroke-width="1.6" />
+<rect x="115" y="981" width="99" height="15" rx="2" fill="#A3EDCF" stroke="none" stroke-width="1.6" />
+<rect x="119" y="986" width="90" height="5" rx="2.5" fill="#3F8E77" stroke="none" stroke-width="1.6" />
+<rect x="221" y="986" width="72" height="5" rx="2.5" fill="#C9D5DE" stroke="none" stroke-width="1.6" />
+<text x="208" y="1071" font-size="22" font-weight="400" fill="#485D70" text-anchor="middle">Use citation coordinates</text>
+<text x="208" y="1101" font-size="22" font-weight="400" fill="#485D70" text-anchor="middle">to highlight evidence</text>
+</g>
+</g>
+<g id="fastapi-backend">
+<rect x="526" y="160" width="848" height="708" rx="24" fill="#E5F3F0" stroke="#BFDCD5" stroke-width="1.7" />
+<circle cx="575" cy="201" r="22" fill="#009889" stroke="none" stroke-width="0"/>
+<path d="M577 185l-13 19h10l-2 13 14-20h-10z" fill="#ffffff" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<text x="611" y="211" font-size="30" font-weight="700" fill="#142434" text-anchor="start" letter-spacing="-0.6">FastAPI backend</text>
+<g id="background-ingestion">
+<rect x="548" y="247" width="804" height="192" rx="15" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="548" y="244" width="804" height="192" rx="15" fill="#ffffff" stroke="#D2E0E7" stroke-width="1.6" />
+<text x="573" y="282" font-size="25" font-weight="700" fill="#275FAB" text-anchor="start" letter-spacing="-0.3">Background ingestion</text>
+<path d="M850 274H1325" fill="none" stroke="#D9E6F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="672" y="303" width="50" height="50" rx="13.5" fill="#EAF2FF" stroke="none" stroke-width="1.6" />
+<g transform="translate(682.25 313.25) scale(1.2291666666666667)">
+<path d="M3 7V4q0-2 2-2h3 M16 2h3q2 0 2 2v3 M21 17v3q0 2-2 2h-3 M8 22H5q-2 0-2-2v-3 M7 8h10 M7 12h10 M7 16h6" fill="none" stroke="#275FAB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="697" y="382" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.25">PDF parsing</text>
+<text x="697" y="411" font-size="20" font-weight="400" fill="#485D70" text-anchor="middle">Docling + Tesseract OCR</text>
+<rect x="949" y="303" width="50" height="50" rx="13.5" fill="#EAF2FF" stroke="none" stroke-width="1.6" />
+<g transform="translate(959.25 313.25) scale(1.2291666666666667)">
+<path d="M4 9V4q0-1 1-1h14q1 0 1 1v5z M4 15h16v5q0 1-1 1H5q-1 0-1-1z M2 12h2 M8 12h2 M14 12h2 M20 12h2" fill="none" stroke="#275FAB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="974" y="382" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.25">Hybrid chunking</text>
+<text x="974" y="411" font-size="20" font-weight="400" fill="#485D70" text-anchor="middle">Page-aware chunks</text>
+<rect x="1200" y="303" width="50" height="50" rx="13.5" fill="#EAF2FF" stroke="none" stroke-width="1.6" />
+<g transform="translate(1210.25 313.25) scale(1.2291666666666667)">
+<path d="M5 7l6-3 8 4-1 9-7 3-7-5z M5 7l7 5 7-4 M12 12l-1 8 M4 15l8-3 6 5" fill="none" stroke="#275FAB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="5" cy="7" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="4" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="19" cy="8" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="18" cy="17" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="20" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="4" cy="15" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="12" cy="12" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+</g>
+<text x="1225" y="382" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.25">Embed chunks</text>
+<text x="1225" y="411" font-size="20" font-weight="400" fill="#485D70" text-anchor="middle">BGE-M3</text>
+<path d="M777 328 L879 328" fill="none" stroke="#487FCC" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(889 328) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#487FCC"/></g>
+<path d="M1053 328 L1134 328" fill="none" stroke="#487FCC" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1144 328) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#487FCC"/></g>
+</g>
+<g id="rag-orchestration">
+<rect x="548" y="468" width="804" height="317" rx="15" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="548" y="465" width="804" height="317" rx="15" fill="#ffffff" stroke="#D2E0E7" stroke-width="1.6" />
+<text x="573" y="503" font-size="25" font-weight="700" fill="#6841B2" text-anchor="start" letter-spacing="-0.3">RAG orchestration</text>
+<path d="M807 495H1325" fill="none" stroke="#E7DFF6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="574.5" y="538.5" width="53" height="53" rx="14.31" fill="#F1EBFC" stroke="none" stroke-width="1.6" />
+<g transform="translate(585.365 549.365) scale(1.3029166666666667)">
+<path d="M20 11.5v6.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11 M8 10l4 4 10-10" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="644" y="559" font-size="23" font-weight="600" fill="#142434" text-anchor="start" letter-spacing="-0.25">Check eligibility</text>
+<text x="644" y="589" font-size="20" font-weight="400" fill="#485D70" text-anchor="start">Ready PDFs on disk</text>
+<path d="M861 565 L976 565" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(986 565) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<rect x="1018.5" y="538.5" width="53" height="53" rx="14.31" fill="#F1EBFC" stroke="none" stroke-width="1.6" />
+<g transform="translate(1029.365 549.365) scale(1.3029166666666667)">
+<path d="M5 7l6-3 8 4-1 9-7 3-7-5z M5 7l7 5 7-4 M12 12l-1 8 M4 15l8-3 6 5" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="5" cy="7" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="4" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="19" cy="8" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="18" cy="17" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="20" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="4" cy="15" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="12" cy="12" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+</g>
+<text x="1086" y="559" font-size="23" font-weight="600" fill="#142434" text-anchor="start" letter-spacing="-0.25">Embed question</text>
+<text x="1086" y="589" font-size="20" font-weight="400" fill="#485D70" text-anchor="start">BGE-M3</text>
+<path d="M575 624H1325" fill="none" stroke="#E7ECF1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="625" y="650" width="50" height="50" rx="13.5" fill="#F1EBFC" stroke="none" stroke-width="1.6" />
+<g transform="translate(635.25 660.25) scale(1.2291666666666667)">
+<path d="M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M8.5 11.5l2.5 2.5 5-5" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="650" y="730" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">Validate</text>
+<text x="650" y="757" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">citations</text>
+<rect x="825" y="650" width="50" height="50" rx="13.5" fill="#F1EBFC" stroke="none" stroke-width="1.6" />
+<g transform="translate(835.25 660.25) scale(1.2291666666666667)">
+<path d="M10 3c.9 6.5 2.5 8.1 9 9-6.5.9-8.1 2.5-9 9-.9-6.5-2.5-8.1-9-9 6.5-.9 8.1-2.5 9-9z M19 2v6 M16 5h6 M20 17v4 M18 19h4" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="850" y="730" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">Generate</text>
+<text x="850" y="757" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">answer</text>
+<path d="M793 675 L717 675" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(707 675) rotate(180) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<rect x="1025" y="650" width="50" height="50" rx="13.5" fill="#F1EBFC" stroke="none" stroke-width="1.6" />
+<g transform="translate(1035.25 660.25) scale(1.2291666666666667)">
+<path d="M8 4h11q2 0 2 2v10q0 2-2 2H8q-2 0-2-2V6q0-2 2-2z M3 8v10q0 3 3 3h10 M10 9h7 M10 13h5" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1050" y="730" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">Build</text>
+<text x="1050" y="757" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">context</text>
+<path d="M993 675 L917 675" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(907 675) rotate(180) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<rect x="1225" y="650" width="50" height="50" rx="13.5" fill="#F1EBFC" stroke="none" stroke-width="1.6" />
+<g transform="translate(1235.25 660.25) scale(1.2291666666666667)">
+<path d="M3 6h12 M3 12h9 M3 18h6 M18 20V9 M14 13l4-4 4 4" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1250" y="730" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">Rerank</text>
+<text x="1250" y="757" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.2">results</text>
+<path d="M1193 675 L1117 675" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1107 675) rotate(180) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+</g>
+<g id="backend-operations">
+<g transform="translate(576 809) scale(1.3333333333333333)">
+<path d="M2 6a2 2 0 0 1 2-2h5l2.5 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z M2 10h20" fill="none" stroke="#067454" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="620" y="833" font-size="24" font-weight="600" fill="#215C51" text-anchor="start" letter-spacing="-0.3">Document management</text>
+<path d="M997 803V847" fill="none" stroke="#BBD8D0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1045.5 809.5) scale(1.2916666666666667)">
+<path d="M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1z M9 9h6v6H9z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3" fill="none" stroke="#067454" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1091" y="833" font-size="24" font-weight="600" fill="#215C51" text-anchor="start" letter-spacing="-0.3">Model requests</text>
+</g>
+</g>
+<g id="qdrant">
+<rect x="1528" y="163" width="348" height="708" rx="18" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="1528" y="160" width="348" height="708" rx="18" fill="#ffffff" stroke="#DAE3E9" stroke-width="1.6" />
+<g transform="translate(1556 181) scale(2)">
+<path d="M11 0 21 5.7 11 11.5 1 5.7Z" fill="#E0446E" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1 5.7 11 11.5V23L1 17.2Z" fill="#BE2857" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M21 5.7 11 11.5V23L21 17.2Z" fill="#861F53" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M11 5.3 16.5 8.5V15L11 18.2 5.5 15V8.5Z" fill="#ffffff" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M11 8 14.2 9.8v3.8L11 15.5 7.8 13.6V9.8Z" fill="#922550" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M12.5 12.5 21 17.3V23.8L12.5 19Z" fill="#DB3465" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1618" y="215" font-size="30" font-weight="700" fill="#142434" text-anchor="start" letter-spacing="-0.5">Qdrant</text>
+<path d="M1554 246H1850" fill="none" stroke="#DAE3E9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1556" y="288" font-size="24" font-weight="600" fill="#275FAB" text-anchor="start" letter-spacing="-0.3">Shared index</text>
+<g transform="translate(1558 318) scale(1.0833333333333333)">
+<path d="M5 7l6-3 8 4-1 9-7 3-7-5z M5 7l7 5 7-4 M12 12l-1 8 M4 15l8-3 6 5" fill="none" stroke="#275FAB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="5" cy="7" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="4" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="19" cy="8" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="18" cy="17" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="20" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="4" cy="15" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+<circle cx="12" cy="12" r="1.95" fill="#275FAB" stroke="none" stroke-width="0"/>
+</g>
+<text x="1599" y="338" font-size="22" font-weight="400" fill="#485D70" text-anchor="start">Dense vectors</text>
+<g transform="translate(1558 360) scale(1.0833333333333333)">
+<path d="M3 5h13 M3 10h6 M3 15h4 M11 15a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0 M19 18.5l3 3" fill="none" stroke="#275FAB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1599" y="380" font-size="22" font-weight="400" fill="#485D70" text-anchor="start">Indexed text</text>
+<g transform="translate(1558 402) scale(1.0833333333333333)">
+<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 12h8 M8 16h6" fill="none" stroke="#275FAB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1599" y="422" font-size="22" font-weight="400" fill="#485D70" text-anchor="start">Source metadata</text>
+<path d="M1554 455H1850" fill="none" stroke="#DAE3E9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1556" y="503" font-size="24" font-weight="600" fill="#6841B2" text-anchor="start" letter-spacing="-0.3">Hybrid search</text>
+<rect x="1552" y="531" width="142" height="137" rx="12" fill="#F5F1FC" stroke="none" stroke-width="1.6" />
+<g transform="translate(1606.5 548.5) scale(1.375)">
+<path d="M5 7l6-3 8 4-1 9-7 3-7-5z M5 7l7 5 7-4 M12 12l-1 8 M4 15l8-3 6 5" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="5" cy="7" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="4" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="19" cy="8" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="18" cy="17" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="11" cy="20" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="4" cy="15" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+<circle cx="12" cy="12" r="1.95" fill="#6841B2" stroke="none" stroke-width="0"/>
+</g>
+<text x="1623" y="611" font-size="23" font-weight="600" fill="#142434" text-anchor="middle">Dense</text>
+<text x="1623" y="641" font-size="20" font-weight="400" fill="#485D70" text-anchor="middle">Semantic</text>
+<rect x="1710" y="531" width="142" height="137" rx="12" fill="#F5F1FC" stroke="none" stroke-width="1.6" />
+<g transform="translate(1764.5 548.5) scale(1.375)">
+<path d="M3 5h13 M3 10h6 M3 15h4 M11 15a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0 M19 18.5l3 3" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1781" y="611" font-size="23" font-weight="600" fill="#142434" text-anchor="middle">BM25</text>
+<text x="1781" y="641" font-size="20" font-weight="400" fill="#485D70" text-anchor="middle">Lexical</text>
+<path d="M1623 673 V688 Q1623 702 1637 702 H1767 Q1781 702 1781 688 V673" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1702 702 L1702 731" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1702 741) rotate(90) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<rect x="1554" y="746" width="296" height="95" rx="12" fill="#F1EBFC" stroke="#D9CDF3" stroke-width="1.35" />
+<text x="1702" y="787" font-size="23" font-weight="600" fill="#6841B2" text-anchor="middle">Reciprocal Rank</text>
+<text x="1702" y="816" font-size="23" font-weight="600" fill="#6841B2" text-anchor="middle">Fusion</text>
+</g>
+<g id="client-api-requests">
+<path d="M376 328 L512 328" fill="none" stroke="#487FCC" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(522 328) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#487FCC"/></g>
+<text x="449" y="313" font-size="21" font-weight="600" fill="#275FAB" text-anchor="middle">Upload PDF</text>
+<path d="M512 399 L386 399" fill="none" stroke="#0C916D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(376 399) rotate(180) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<g transform="translate(522 399) rotate(360) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<text x="449" y="384" font-size="21" font-weight="600" fill="#067454" text-anchor="middle">Metadata</text>
+<path d="M376 565 L512 565" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(522 565) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<text x="449" y="550" font-size="21" font-weight="600" fill="#6841B2" text-anchor="middle">Question</text>
+<path d="M522 675 L386 675" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(376 675) rotate(180) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<text x="449" y="660" font-size="21" font-weight="600" fill="#6841B2" text-anchor="middle">Cited answer</text>
+<path d="M386 841 L512 841" fill="none" stroke="#0C916D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(522 841) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<g transform="translate(376 841) rotate(180) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<text x="449" y="826" font-size="21" font-weight="600" fill="#067454" text-anchor="middle">Original PDF</text>
+</g>
+<g id="index-and-search">
+<path d="M1378 328 L1514 328" fill="none" stroke="#487FCC" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1524 328) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#487FCC"/></g>
+<text x="1451" y="313" font-size="21" font-weight="600" fill="#275FAB" text-anchor="middle">Index chunks</text>
+<path d="M1378 565 L1514 565" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1524 565) rotate(0) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<text x="1451" y="550" font-size="21" font-weight="600" fill="#6841B2" text-anchor="middle">Search</text>
+<path d="M1524 794 H1467 Q1451 794 1451 778 V691 Q1451 675 1435 675 H1389" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1378 675) rotate(180) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<text x="1450" y="657" font-size="21" font-weight="600" fill="#6841B2" text-anchor="middle">Candidates</text>
+</g>
+<g id="storage">
+<rect x="410" y="947" width="587" height="182" rx="18" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="410" y="944" width="587" height="182" rx="18" fill="#ffffff" stroke="#DAE3E9" stroke-width="1.6" />
+<g transform="translate(436 968) scale(1.3333333333333333)">
+<path d="M3 6a9 3.5 0 1 0 18 0a9 3.5 0 1 0-18 0 M3 6v12a9 3.5 0 0 0 18 0V6 M3 12a9 3.5 0 0 0 18 0" fill="none" stroke="#067454" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="481" y="993" font-size="26" font-weight="700" fill="#142434" text-anchor="start" letter-spacing="-0.35">Storage</text>
+<path d="M435 1015H970" fill="none" stroke="#DAE3E9" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M704 1035V1105" fill="none" stroke="#DAE3E9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="559" y="1059" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.4">Local file storage</text>
+<text x="559" y="1094" font-size="21" font-weight="400" fill="#485D70" text-anchor="middle">Original PDFs</text>
+<text x="849" y="1059" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.4">SQLite</text>
+<text x="849" y="1094" font-size="20" font-weight="400" fill="#485D70" text-anchor="middle" letter-spacing="-0.2">Registry &amp; indexing status</text>
+<path d="M593 882 L593 930" fill="none" stroke="#0C916D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(593 940) rotate(90) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<g transform="translate(593 872) rotate(270) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<path d="M849 882 L849 930" fill="none" stroke="#0C916D" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(849 940) rotate(90) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+<g transform="translate(849 872) rotate(270) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#0C916D"/></g>
+</g>
+<g id="ai-model-services">
+<rect x="1033" y="947" width="843" height="182" rx="18" fill="#142434" stroke="none" stroke-width="0" opacity=".065" filter="url(#soft-shadow)"/>
+<rect x="1033" y="944" width="843" height="182" rx="18" fill="#ffffff" stroke="#DAE3E9" stroke-width="1.6" />
+<g transform="translate(1059 968) scale(1.3333333333333333)">
+<path d="M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1z M9 9h6v6H9z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3" fill="none" stroke="#6841B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1104" y="993" font-size="26" font-weight="700" fill="#142434" text-anchor="start" letter-spacing="-0.35">AI Model Services</text>
+<text x="1847" y="992" font-size="20" font-weight="400" fill="#485D70" text-anchor="end">Current provider: Cloudflare Workers AI</text>
+<path d="M1059 1015H1850" fill="none" stroke="#DAE3E9" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1270 1035V1105" fill="none" stroke="#DAE3E9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1619 1035V1105" fill="none" stroke="#DAE3E9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1152" y="1059" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.35">BGE-M3</text>
+<text x="1152" y="1094" font-size="21" font-weight="400" fill="#485D70" text-anchor="middle">Embedding</text>
+<text x="1445" y="1059" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.35">BGE Reranker Base</text>
+<text x="1445" y="1094" font-size="21" font-weight="400" fill="#485D70" text-anchor="middle">Reranking</text>
+<text x="1748" y="1059" font-size="23" font-weight="600" fill="#142434" text-anchor="middle" letter-spacing="-0.35">GPT-OSS 120B</text>
+<text x="1748" y="1094" font-size="21" font-weight="400" fill="#485D70" text-anchor="middle">Generation</text>
+<path d="M1111 882 L1111 930" fill="none" stroke="#487FCC" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1111 940) rotate(90) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#487FCC"/></g>
+<g transform="translate(1111 872) rotate(270) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#487FCC"/></g>
+<path d="M1287 882 L1287 930" fill="none" stroke="#8561D2" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(1287 940) rotate(90) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+<g transform="translate(1287 872) rotate(270) scale(1)"><path d="M0 0 L-14 -7.5 Q-16 -8.4 -15.6 -5.6 L-14.4 0 L-15.6 5.6 Q-16 8.4 -14 7.5 Z" fill="#8561D2"/></g>
+</g>
+</svg>
