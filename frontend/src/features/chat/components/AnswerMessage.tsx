@@ -21,6 +21,41 @@ interface AnswerMessageProps {
   onCitationClick: (target: CitationTarget) => void
 }
 
+type PageCitation = Pick<CitationTarget, 'source' | 'sourceIndex'>
+
+function groupCitations(sources: CitationResponse[]) {
+  const documents = new Map<string, Map<number, PageCitation>>()
+
+  sources.forEach((source, sourceIndex) => {
+    let pages = documents.get(source.document_id)
+    if (!pages) {
+      pages = new Map()
+      documents.set(source.document_id, pages)
+    }
+
+    for (const page of source.pages) {
+      const existing = pages.get(page)
+      if (!existing) {
+        pages.set(page, { source, sourceIndex })
+        continue
+      }
+
+      existing.source = {
+        ...existing.source,
+        spans: [
+          ...existing.source.spans,
+          ...source.spans.filter(span => span.page_number === page),
+        ],
+      }
+    }
+  })
+
+  return Array.from(documents, ([documentId, pages]) => ({
+    documentId,
+    pages: Array.from(pages).sort(([a], [b]) => a - b),
+  }))
+}
+
 export function AnswerMessage({
   turnId,
   activeCitation,
@@ -28,10 +63,6 @@ export function AnswerMessage({
   documentNames,
   onCitationClick,
 }: AnswerMessageProps) {
-  function getFilename(source: CitationResponse): string {
-    return documentNames[source.document_id] ?? 'Document'
-  }
-
   return (
     <article className="flex items-start gap-2 sm:gap-3">
       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
@@ -81,16 +112,16 @@ export function AnswerMessage({
               {claim.text}
             </p>
 
-            {claim.sources.map((source, sourceIndex) => {
-              const filename = getFilename(source)
-              const isActiveSource =
+            {groupCitations(claim.sources).map(({ documentId, pages }) => {
+              const filename = documentNames[documentId] ?? 'Document'
+              const isActiveDocument =
                 activeCitation?.turnId === turnId &&
                 activeCitation.claimIndex === index &&
-                activeCitation.sourceIndex === sourceIndex
+                activeCitation.source.document_id === documentId
 
               return (
                 <div
-                  key={`${source.chunk_id}-${sourceIndex}`}
+                  key={documentId}
                   className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
                 >
                   <span className="flex min-w-0 max-w-full items-center gap-1.5 text-muted-foreground">
@@ -98,27 +129,29 @@ export function AnswerMessage({
                     <span className="truncate" title={filename}>{filename}</span>
                   </span>
 
-                  {source.pages.map(pageNumber => (
-                    <button
-                      key={pageNumber}
-                      type="button"
-                      aria-current={isActiveSource && activeCitation.pageNumber === pageNumber ? 'true' : undefined}
-                      aria-label={`Open ${filename}, page ${pageNumber}`}
-                      onClick={() =>
-                        onCitationClick({
-                          turnId,
-                          claimIndex: index,
-                          sourceIndex,
-                          source,
-                          filename,
-                          pageNumber,
-                        })
-                      }
-                      className="rounded-md bg-accent px-2 py-1.5 font-medium text-primary transition-colors hover:bg-primary/15 aria-current:bg-primary aria-current:text-white"
-                    >
-                      Page {pageNumber}
-                    </button>
-                  ))}
+                  <span className="flex min-w-0 flex-wrap gap-x-1 leading-6 text-muted-foreground">
+                    {pages.map(([pageNumber, { source, sourceIndex }], pageIndex) => (
+                      <span key={pageNumber} className="whitespace-nowrap">
+                        <button
+                          type="button"
+                          aria-current={isActiveDocument && activeCitation.pageNumber === pageNumber ? 'true' : undefined}
+                          aria-label={`Open ${filename}, page ${pageNumber}`}
+                          onClick={() => onCitationClick({
+                            turnId,
+                            claimIndex: index,
+                            sourceIndex,
+                            source,
+                            filename,
+                            pageNumber,
+                          })}
+                          className="rounded-sm font-medium text-primary underline decoration-primary/40 underline-offset-2 [text-decoration-skip-ink:none] hover:decoration-primary aria-current:font-semibold aria-current:decoration-primary aria-current:decoration-2"
+                        >
+                          Page {pageNumber}
+                        </button>
+                        {pageIndex < pages.length - 1 && ','}
+                      </span>
+                    ))}
+                  </span>
                 </div>
               )
             })}

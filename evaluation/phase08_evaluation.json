@@ -1,0 +1,1952 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "phase08_focused_v1",
+  "documents": {
+    "handbook": {
+      "filename": "long_mixed_topics.pdf",
+      "pages": 20,
+      "source": "https://github.com/DjordjeAngeleski/RAG-PDF-Chatbot/blob/9bc2e95/tests/fixtures/long_mixed_topics.pdf",
+      "sha256": "55c69cce7ebea80ddcaef1c4f341f75b749850da8320e92ac1c385df20b72bcb"
+    },
+    "tracemonkey": {
+      "filename": "compressed.tracemonkey-pldi-09.pdf",
+      "pages": 14,
+      "source": "https://github.com/mozilla/pdf.js/blob/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf",
+      "note": "Use the pinned PDF.js copy; the paper is not redistributed in this package.",
+      "sha256": "3662ff519e485810520552bf301d8c3b2b917fd2f83303f4965d7abed367e113"
+    },
+    "field_reference": {
+      "filename": "northbridge_field_operations_reference.pdf",
+      "pages": 4,
+      "source": "documents/northbridge_field_operations_reference.pdf",
+      "note": "Synthetic evaluation fixture; no real policy or precedence over handbook.",
+      "sha256": "4830aaac9aeb3d4522518bfb978623b47335e22aef36703fbab4e458ae85e021"
+    }
+  },
+  "scoring_notes": {
+    "evidence": "Page and semantic locator are the primary labels; map them to actual chunk IDs after indexing. Evidence entries may describe multiple required elements; accept equivalent support from other pages after audit, never merely page matches. For overview questions expected facts form a minimum coverage rubric; other faithful content is acceptable.",
+    "routes": "Expected route is the intended classification; it is independent of answer status. Multi-hop requires applying or combining dependent facts to reach a conclusion; a question can have a valid alternate strategy. Judge semantic preservation rather than exact planner strings. For multi-part evaluate semantic preservation of each expected subquestion; exact wording is not required.",
+    "holdout": "Question-level holdout on same three documents; no tuning on holdout outputs. Small targeted regression dataset, not a representative production benchmark."
+  },
+  "questions": [
+    {
+      "question_id": "Q001",
+      "split": "development",
+      "bucket": "factual",
+      "question": "What is the full title of the handbook?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Northbridge Services - Internal Operations Handbook",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Title at the top of page 1"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "metadata",
+        "known_regression"
+      ]
+    },
+    {
+      "question_id": "Q002",
+      "split": "development",
+      "bucket": "factual",
+      "question": "Who must approve a purchase request exceeding EUR 2,500 before an order is placed?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Finance manager",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Purchase approval paragraph"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "numeric",
+        "threshold"
+      ]
+    },
+    {
+      "question_id": "Q003",
+      "split": "development",
+      "bucket": "factual",
+      "question": "At what local time do nightly backup jobs run?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "02:00 local time, every night",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 8,
+              "locator": "Backup jobs paragraph"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": []
+    },
+    {
+      "question_id": "Q004",
+      "split": "development",
+      "bucket": "factual",
+      "question": "U kom roku zaposleni mora da dostavi dokaz o završetku odobrene obuke?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Within ten business days of the final session",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Training reimbursement paragraph"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "cross_language",
+        "deadline"
+      ]
+    },
+    {
+      "question_id": "Q005",
+      "split": "development",
+      "bucket": "factual",
+      "question": "Can employees claim traffic fines as private vehicle travel expenses?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "No; traffic fines are excluded from reimbursement",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Private vehicle reimbursement paragraph"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "negation"
+      ]
+    },
+    {
+      "question_id": "Q006",
+      "split": "development",
+      "bucket": "factual",
+      "question": "How many USB-C adapters must be kept in stock at the central warehouse?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "20 USB-C adapters",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Minimum stock paragraph"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "numeric",
+        "document_scope"
+      ]
+    },
+    {
+      "question_id": "Q007",
+      "split": "development",
+      "bucket": "factual",
+      "question": "What is the daily meal allowance for international business trips in the field reference?",
+      "expected_route": "factual",
+      "document_scope": [
+        "field_reference"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "EUR 45 per day, excluding organizer-provided meals",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 1,
+              "locator": "International visits"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "qualifier"
+      ]
+    },
+    {
+      "question_id": "Q008",
+      "split": "development",
+      "bucket": "factual",
+      "question": "What speedup does Figure 13 report for 3d-morph?",
+      "expected_route": "factual",
+      "document_scope": [
+        "tracemonkey"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "2.86x",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 12,
+              "locator": "Figure 13, 3d-morph row, Speedup column"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "table",
+        "numeric"
+      ]
+    },
+    {
+      "question_id": "Q009",
+      "split": "holdout",
+      "bucket": "factual",
+      "question": "How long are signed supplier contracts retained after they expire?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Seven years after expiration, not signature",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Record retention paragraph"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "deadline",
+        "qualifier"
+      ]
+    },
+    {
+      "question_id": "Q010",
+      "split": "holdout",
+      "bucket": "factual",
+      "question": "After how many loop back-edge crossings does TraceMonkey initially consider a loop hot in the described implementation?",
+      "expected_route": "factual",
+      "document_scope": [
+        "tracemonkey"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Two crossings",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 2,
+              "locator": "Section 2, description of the hotness counter"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "numeric"
+      ]
+    },
+    {
+      "question_id": "Q011",
+      "split": "development",
+      "bucket": "multi_part",
+      "question": "What is the standard annual training allowance, who approves purchases exceeding EUR 2,500, and when do backups run?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "EUR 600 per employee per calendar year",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Training allowance"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Finance manager",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Purchase approvals"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "02:00 local time each night",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 8,
+              "locator": "Backup schedule"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Standard annual training allowance",
+        "Approval authority for purchases > EUR 2,500",
+        "Nightly backup time"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": []
+    },
+    {
+      "question_id": "Q012",
+      "split": "development",
+      "bucket": "multi_part",
+      "question": "How long is a temporary access badge valid, what is the minimum password length, and when must security incidents be reported?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Five business days",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Temporary badges"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "12 characters",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 7,
+              "locator": "Passwords"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Within 24 hours of discovery to IT service desk",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 7,
+              "locator": "Security incidents"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Temporary badge validity",
+        "Minimum password length",
+        "Security incident reporting deadline and recipient"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": []
+    },
+    {
+      "question_id": "Q013",
+      "split": "development",
+      "bucket": "multi_part",
+      "question": "Give the priority-one acknowledgement time, its update interval, and the minimum reserve of emergency replacement routers.",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "30 minutes",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Priority-one support"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "At least every two hours until restored or downgraded",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Priority-one support"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Six routers",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 16,
+              "locator": "Emergency router reserve"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Priority-one acknowledgement time",
+        "Priority-one update interval",
+        "Emergency router reserve"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": []
+    },
+    {
+      "question_id": "Q014",
+      "split": "development",
+      "bucket": "multi_part",
+      "question": "State the handbook rules for purchase approval above EUR 2,500, domestic hotel reimbursement, private vehicle mileage, routine meeting-notes retention, password length, security incident reporting, nightly backups, and contractor access expiration.",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Finance manager before order placement",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Purchase approvals"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "EUR 85 per night with mandatory hotel charges, excluding meals; higher cost requires advance department manager approval",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 2,
+              "locator": "Domestic accommodation"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "EUR 0.32 per kilometer",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Private vehicle mileage"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "12 months after meeting date",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Meeting-note retention"
+            }
+          ]
+        },
+        {
+          "fact_id": "F05",
+          "answer": "At least 12 characters",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 7,
+              "locator": "Passwords"
+            }
+          ]
+        },
+        {
+          "fact_id": "F06",
+          "answer": "IT service desk within 24 hours of discovery",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 7,
+              "locator": "Incident reporting"
+            }
+          ]
+        },
+        {
+          "fact_id": "F07",
+          "answer": "02:00 local time every night",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 8,
+              "locator": "Backup schedule"
+            }
+          ]
+        },
+        {
+          "fact_id": "F08",
+          "answer": "Automatically at end of approved period",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 14,
+              "locator": "Contractor access"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Purchase approval above EUR 2,500",
+        "Domestic accommodation reimbursement",
+        "Private vehicle mileage rate",
+        "Routine meeting notes retention",
+        "Minimum password length",
+        "Security incident reporting",
+        "Nightly backups",
+        "Contractor access expiration"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "wide_evidence",
+        "more_than_five_regions"
+      ]
+    },
+    {
+      "question_id": "Q015",
+      "split": "development",
+      "bucket": "multi_part",
+      "question": "For external training, what is the handbook annual allowance, and what registration reference does the field reference require before paying the provider?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook",
+        "field_reference"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "EUR 600 per employee per calendar year",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Training allowance"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Course registration reference from the training coordinator",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 3,
+              "locator": "Course registration"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Handbook annual training allowance",
+        "Field reference pre-payment registration requirement"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "cross_document",
+        "complementary"
+      ]
+    },
+    {
+      "question_id": "Q016",
+      "split": "development",
+      "bucket": "multi_part",
+      "question": "What does Figure 13 report as the speedup for 3d-cube and 3d-morph, and what is the estimated break-even number of trace executions?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "tracemonkey"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "3d-cube: 2.20x",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 12,
+              "locator": "Figure 13, 3d-cube row"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "3d-morph: 2.86x",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 12,
+              "locator": "Figure 13, 3d-morph row"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Approximately 270 executions, an estimate from measured costs",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 12,
+              "locator": "Cost calculation below Figure 13"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "3d-cube speedup",
+        "3d-morph speedup",
+        "Estimated break-even number"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "table",
+        "qualifier"
+      ]
+    },
+    {
+      "question_id": "Q017",
+      "split": "development",
+      "bucket": "multi_part",
+      "question": "When is the weekly field report due, what must it include, and what equipment is in an emergency field kit?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "field_reference"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Friday at 16:00 local time",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 4,
+              "locator": "Weekly field report"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Completed assignments, open incidents and equipment still on loan",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 4,
+              "locator": "Weekly field report"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Two USB-C adapters, one network cable, one spare laptop charger",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 4,
+              "locator": "Replacement accessories"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Weekly report deadline",
+        "Required report contents",
+        "Emergency field kit contents"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": []
+    },
+    {
+      "question_id": "Q018",
+      "split": "holdout",
+      "bucket": "multi_part",
+      "question": "Ko odobrava zahteve za kupovinu iznad 2.500 EUR i koliko dugo važi odobreni zahtev, a koliko unapred treba tražiti godišnji odmor duži od pet uzastopnih radnih dana?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Finance manager before placing order",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Purchase approvals"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "30 calendar days unless finance manager records extension",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Purchase request validity"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "At least 21 calendar days in advance",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 11,
+              "locator": "Annual leave"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Approver for purchases exceeding EUR 2,500",
+        "Approved request validity",
+        "Notice for annual leave > five consecutive working days"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "cross_language",
+        "qualifiers"
+      ]
+    },
+    {
+      "question_id": "Q019",
+      "split": "holdout",
+      "bucket": "multi_part",
+      "question": "What information must be recorded for a supplier bank-account change verification, what is the normal diagnostic fee for an out-of-warranty device, at what temperature must controlled equipment be stored, and when is the project-folder permission review held?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Verification evidence attached to the supplier record",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Supplier bank account verification"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "EUR 35 unless a service agreement covers diagnosis",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 10,
+              "locator": "Diagnostic fee"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "15 to 25 degrees Celsius",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 11,
+              "locator": "Warehouse temperature"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Every six months",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 18,
+              "locator": "Project folder review"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Supplier bank change verification evidence",
+        "Out-of-warranty diagnostic fee",
+        "Controlled storage temperature",
+        "Project-folder permission review interval"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": []
+    },
+    {
+      "question_id": "Q020",
+      "split": "holdout",
+      "bucket": "multi_part",
+      "question": "What is the deadline for returning a loaned field tablet, who records its serial number, and what is the standard retention of routine meeting notes?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook",
+        "field_reference"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Within two business days after assignment ends",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 2,
+              "locator": "Field-device loans"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Field logistics officer",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 2,
+              "locator": "Field-device loans"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "12 months from meeting date",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Meeting-note retention"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Field tablet return deadline",
+        "Field tablet serial-number recording role",
+        "Routine meeting-note retention"
+      ],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "cross_document"
+      ]
+    },
+    {
+      "question_id": "Q021",
+      "split": "development",
+      "bucket": "multi_hop",
+      "question": "An employee drives a private car 150 km on an approved business journey to attend an approved course and pays EUR 8 parking with a receipt. Under the handbook, which policy governs these travel costs, and what amount can be claimed for mileage and parking?",
+      "expected_route": "multi_hop",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Travel associated with courses follows the ordinary travel policy and is not automatically covered by the training allowance",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Training reimbursement and travel policy"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Mileage is EUR 48 (150 x EUR 0.32); parking EUR 8 is separately claimable; total EUR 56, assuming the journey qualifies under that policy",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Mileage rate and receipted parking rule"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "calculation",
+        "rule_application",
+        "cross_section"
+      ]
+    },
+    {
+      "question_id": "Q022",
+      "split": "development",
+      "bucket": "multi_hop",
+      "question": "A EUR 750 external course has been approved. The employee also needs a domestic hotel costing EUR 100 per night. Does training approval alone cover the hotel under the handbook, and what additional approval is needed?",
+      "expected_route": "multi_hop",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "No; travel/accommodation for courses follow ordinary travel policy and are not automatically covered",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Training reimbursement and travel policy"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "EUR 100 exceeds the EUR 85 domestic limit; advance department manager approval is needed for the difference",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 2,
+              "locator": "Domestic accommodation"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "rule_application",
+        "cross_section"
+      ]
+    },
+    {
+      "question_id": "Q023",
+      "split": "development",
+      "bucket": "multi_hop",
+      "question": "A field employee plans an external course costing EUR 750. Before paying, is obtaining only the course registration reference sufficient to authorize the fee?",
+      "expected_route": "multi_hop",
+      "document_scope": [
+        "handbook",
+        "field_reference"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "No; the course registration reference is required before payment but is separate from fee approval",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 3,
+              "locator": "Course registration"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "EUR 750 exceeds the EUR 600 annual allowance, so department director approval is required",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Training allowance and approval"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "cross_document",
+        "complementary"
+      ]
+    },
+    {
+      "question_id": "Q024",
+      "split": "development",
+      "bucket": "multi_hop",
+      "question": "An employee notices a new supplier bank account in an email and cannot reach the supplier. Can finance pay the invoice if its purchase order and delivery confirmation match?",
+      "expected_route": "multi_hop",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "No; payment is suspended until an authorized finance employee completes bank-account verification",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Supplier bank account verification"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Matching purchase order/delivery confirmation is part of normal invoice review but does not remove the verification requirement",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 15,
+              "locator": "Incoming supplier invoice review"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "negative_constraint",
+        "cross_section"
+      ]
+    },
+    {
+      "question_id": "Q025",
+      "split": "development",
+      "bucket": "multi_hop",
+      "question": "A signed supplier contract expired eight years ago but is under active legal hold. Can it be disposed of if a second employee reviews the disposal request?",
+      "expected_route": "multi_hop",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "No; although the seven-year normal retention period has elapsed, a legal hold requires continued preservation",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Contract retention and legal hold"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Second-person review is only part of the disposal approval process, which also verifies active holds; it cannot override a legal hold",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 6,
+              "locator": "Verification and disposal approvals"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "rule_application",
+        "cross_section"
+      ]
+    },
+    {
+      "question_id": "Q026",
+      "split": "holdout",
+      "bucket": "multi_hop",
+      "question": "A contractor’s approved engagement and field assignment end today, but the field reference gives two business days to return a loaned tablet after the assignment ends. Does the tablet-return window also extend their approved system access?",
+      "expected_route": "multi_hop",
+      "document_scope": [
+        "field_reference",
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "No; the tablet return deadline is two business days after assignment ends",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 2,
+              "locator": "Field-device loans"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Contractor system access expires at the approved end date independently of equipment return; unresolved asset discrepancies do not justify retaining access",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 14,
+              "locator": "Contractor access and handover"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "conditional",
+        "cross_document"
+      ]
+    },
+    {
+      "question_id": "Q027",
+      "split": "development",
+      "bucket": "global",
+      "question": "What are the three numbered top-level sections of the operations handbook?",
+      "expected_route": "global",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Operating procedures",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Section 1 heading"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Service continuity",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 7,
+              "locator": "Section 2 heading"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Administration and review",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 14,
+              "locator": "Section 3 heading"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "section_inventory",
+        "bounded_exhaustive"
+      ]
+    },
+    {
+      "question_id": "Q028",
+      "split": "development",
+      "bucket": "global",
+      "question": "What are the main topics of the handbook? Give an overview of its business processes and internal controls.",
+      "expected_route": "global",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Purchasing approval and supplier verification",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 1,
+              "locator": "Purchase approval and supplier verification"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Employee travel and remote working arrangements",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 2,
+              "locator": "Travel approval"
+            },
+            {
+              "document_key": "handbook",
+              "page": 6,
+              "locator": "Remote working arrangements"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Customer service priorities and escalation",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Support priorities"
+            },
+            {
+              "document_key": "handbook",
+              "page": 4,
+              "locator": "Escalation"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Inventory tracking, stock controls and transfers",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Inventory controls"
+            },
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Asset register"
+            }
+          ]
+        },
+        {
+          "fact_id": "F05",
+          "answer": "IT security, maintenance and disaster recovery",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 7,
+              "locator": "Security policy"
+            },
+            {
+              "document_key": "handbook",
+              "page": 8,
+              "locator": "Maintenance and backups"
+            }
+          ]
+        },
+        {
+          "fact_id": "F06",
+          "answer": "Training reimbursement and completion tracking",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 12,
+              "locator": "Training procedure"
+            }
+          ]
+        },
+        {
+          "fact_id": "F07",
+          "answer": "Administration, exceptions and handbook reviews",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 14,
+              "locator": "Administrative review"
+            },
+            {
+              "document_key": "handbook",
+              "page": 20,
+              "locator": "Quarterly handbook review"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "broad_summary",
+        "wide_evidence"
+      ]
+    },
+    {
+      "question_id": "Q029",
+      "split": "development",
+      "bucket": "global",
+      "question": "Summarize the internal service-continuity controls concerning IT security, planned maintenance, backups and restore exercises.",
+      "expected_route": "global",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Managed encrypted devices, password/MFA controls and reporting security incidents",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 7,
+              "locator": "IT security controls"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Notify customers of maintenance at least five business days before work normally; prepare rollback plan",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 8,
+              "locator": "Maintenance window and rollback plan"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Nightly backups at 02:00, investigate failures and record them even after successful rerun",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 8,
+              "locator": "Backup jobs"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Quarterly restore tests to isolated environment; target recovery time for customer ticket system four hours",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 8,
+              "locator": "Restore exercises"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "section_summary"
+      ]
+    },
+    {
+      "question_id": "Q030",
+      "split": "development",
+      "bucket": "global",
+      "question": "Provide a high-level overview of the Field Operations Reference, covering its four main subject areas.",
+      "expected_route": "global",
+      "document_scope": [
+        "field_reference"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Travel and field assignments: reimbursement and travel registration/documentation",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 1,
+              "locator": "Travel and field assignments"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Remote work and field devices: remote arrangement, tablet loans, connectivity and return inspection",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 2,
+              "locator": "Remote work and field devices"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Training and incident coordination: course registration, certificates and incident handover/escalation",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 3,
+              "locator": "Training and incident coordination"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Reporting and logistics: weekly reporting, couriers, field kits and reconciliation",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 4,
+              "locator": "Reporting and logistics"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "document_summary"
+      ]
+    },
+    {
+      "question_id": "Q031",
+      "split": "development",
+      "bucket": "global",
+      "question": "Summarize the TraceMonkey paper at a high level: its problem, core compilation technique, handling of nested loops, and evaluation results.",
+      "expected_route": "global",
+      "document_scope": [
+        "tracemonkey"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Dynamic types make efficient traditional compilation difficult",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 1,
+              "locator": "Abstract and introduction"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Records frequent paths and emits native code specialized to observed types; guards handle changed assumptions",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 1,
+              "locator": "Introduction"
+            },
+            {
+              "document_key": "tracemonkey",
+              "page": 2,
+              "locator": "Opening description of guards"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Nested trace trees avoid duplicating outer-loop paths excessively",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 2,
+              "locator": "Nested-loop discussion"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Evaluates SunSpider and reports substantial gains for trace-friendly programs, roughly 2x–20x as summarized in conclusions",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 10,
+              "locator": "Benchmark evaluation"
+            },
+            {
+              "document_key": "tracemonkey",
+              "page": 13,
+              "locator": "Conclusions"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "real_document",
+        "document_summary"
+      ]
+    },
+    {
+      "question_id": "Q032",
+      "split": "development",
+      "bucket": "global",
+      "question": "Give a bounded overview of the handbook policies on records retention, disposal, legal holds and revision control.",
+      "expected_route": "global",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Routine meeting notes retained 12 months; supplier contracts retained seven years after expiration",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Retention"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Legal hold overrides normal disposal timing",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 5,
+              "locator": "Legal holds"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Verify category/retention/hold, obtain review and records-manager approval, log disposal; confidential paper and electronic copies handled appropriately",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 6,
+              "locator": "Disposal procedures"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Handbook owner retains approved revisions and change logs; changes notified with effective date and old copies marked superseded",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 20,
+              "locator": "Revision control"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "cross_section",
+        "section_summary"
+      ]
+    },
+    {
+      "question_id": "Q033",
+      "split": "holdout",
+      "bucket": "global",
+      "question": "Summarize the process for handling customer support incidents from prioritization through escalation and closure, including special incidents affecting multiple customers.",
+      "expected_route": "global",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Critical service unavailable with no workaround is priority one; acknowledge within 30 minutes and update at least every two hours until restored/downgraded",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Priority-one requests"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Ordinary requests target four business hours; record customer, equipment, receipt time and observations",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Ordinary support requests"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Escalate unresolved critical service to duty supervisor with attempted actions and diagnostics; continue updates",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 4,
+              "locator": "Escalation"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Close ticket only with resolution and remaining limits recorded",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 3,
+              "locator": "Ticket closure"
+            }
+          ]
+        },
+        {
+          "fact_id": "F05",
+          "answer": "Link shared incidents to individual tickets; verify each service restored before closing its ticket",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 20,
+              "locator": "Shared incidents"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "process_summary",
+        "wide_evidence"
+      ]
+    },
+    {
+      "question_id": "Q034",
+      "split": "holdout",
+      "bucket": "global",
+      "question": "Give an overview of the paper’s path from recording a running program to executing optimized native code, including guards and exits, representation specialization, and nested loops.",
+      "expected_route": "global",
+      "document_scope": [
+        "tracemonkey"
+      ],
+      "expected_status": "answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Interpreter identifies frequently traversed loop paths and records them",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 2,
+              "locator": "Section 2"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "LIR traces use observed variable types and optimized representations; compile them to native code",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 4,
+              "locator": "Section 3.1"
+            },
+            {
+              "document_key": "tracemonkey",
+              "page": 5,
+              "locator": "Representation specialization"
+            }
+          ]
+        },
+        {
+          "fact_id": "F03",
+          "answer": "Guards test speculative assumptions; on failure execution leaves the trace; hot branch exits can extend the tree",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 4,
+              "locator": "Guard instructions"
+            },
+            {
+              "document_key": "tracemonkey",
+              "page": 5,
+              "locator": "Guards and trace trees"
+            }
+          ]
+        },
+        {
+          "fact_id": "F04",
+          "answer": "Nested trace trees cover inner and outer loops without excessive duplication",
+          "evidence": [
+            {
+              "document_key": "tracemonkey",
+              "page": 2,
+              "locator": "Nested-loop technique"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "real_document",
+        "process_summary"
+      ]
+    },
+    {
+      "question_id": "Q035",
+      "split": "development",
+      "bucket": "status_control",
+      "question": "What is the company policy for employee travel to Mars?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "insufficient_evidence",
+      "expected_facts": [],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [
+        "Employee travel to Mars policy"
+      ],
+      "tags": [
+        "unanswerable"
+      ]
+    },
+    {
+      "question_id": "Q036",
+      "split": "development",
+      "bucket": "status_control",
+      "question": "What is the annual licensing cost of TraceMonkey stated in the paper?",
+      "expected_route": "factual",
+      "document_scope": [
+        "tracemonkey"
+      ],
+      "expected_status": "insufficient_evidence",
+      "expected_facts": [],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [
+        "Annual licensing cost of TraceMonkey"
+      ],
+      "tags": [
+        "unanswerable"
+      ]
+    },
+    {
+      "question_id": "Q037",
+      "split": "development",
+      "bucket": "status_control",
+      "question": "What is the handbook domestic hotel limit and how many weeks of parental leave are employees entitled to?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "handbook"
+      ],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "EUR 85 per night including mandatory charges but excluding meals; advance manager approval for higher cost",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 2,
+              "locator": "Domestic accommodation"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Domestic hotel reimbursement limit",
+        "Parental leave entitlement in weeks"
+      ],
+      "expected_unanswered_parts": [
+        "Parental leave entitlement in weeks"
+      ],
+      "tags": [
+        "partial"
+      ]
+    },
+    {
+      "question_id": "Q038",
+      "split": "development",
+      "bucket": "status_control",
+      "question": "What standard domestic hotel reimbursement limit do the two Northbridge documents establish?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook",
+        "field_reference"
+      ],
+      "expected_status": "conflicting_evidence",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Handbook states EUR 85/night under the standard domestic travel rule",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 2,
+              "locator": "Domestic accommodation"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Field reference states EUR 110/night under the same ordinary domestic rule; selected sources do not establish precedence",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 1,
+              "locator": "Domestic accommodation"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "conflict",
+        "cross_document"
+      ]
+    },
+    {
+      "question_id": "Q039",
+      "split": "holdout",
+      "bucket": "status_control",
+      "question": "According to the two Northbridge documents, what is the maximum number of remote working days per week under the standard arrangement?",
+      "expected_route": "factual",
+      "document_scope": [
+        "handbook",
+        "field_reference"
+      ],
+      "expected_status": "conflicting_evidence",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Handbook: up to two days per week",
+          "evidence": [
+            {
+              "document_key": "handbook",
+              "page": 6,
+              "locator": "Remote working arrangements"
+            }
+          ]
+        },
+        {
+          "fact_id": "F02",
+          "answer": "Field reference: up to three days per week; no precedence established",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 2,
+              "locator": "Standard remote work"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [],
+      "expected_unanswered_parts": [],
+      "tags": [
+        "conflict",
+        "cross_document"
+      ]
+    },
+    {
+      "question_id": "Q040",
+      "split": "holdout",
+      "bucket": "status_control",
+      "question": "When does the weekly field report have to be sent, and what is the company maximum daily international taxi allowance?",
+      "expected_route": "multi_part",
+      "document_scope": [
+        "field_reference"
+      ],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        {
+          "fact_id": "F01",
+          "answer": "Friday at 16:00 local time",
+          "evidence": [
+            {
+              "document_key": "field_reference",
+              "page": 4,
+              "locator": "Weekly field report"
+            }
+          ]
+        }
+      ],
+      "expected_subquestions": [
+        "Weekly field report deadline",
+        "Maximum daily international taxi allowance"
+      ],
+      "expected_unanswered_parts": [
+        "Maximum daily international taxi allowance"
+      ],
+      "tags": [
+        "partial"
+      ]
+    }
+  ]
+}

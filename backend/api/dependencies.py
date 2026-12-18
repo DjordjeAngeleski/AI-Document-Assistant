@@ -70,10 +70,13 @@ def create_services() -> Generator[AppServices, None, None]:
             reranker_service=RerankerService(),
         )
 
+        llm = LLMService()
+        planned = os.getenv("RAG_PLANNING") == "1"
         rag_service = RAGService(
             retrieval_service=retrieval_service,
-            context_builder=ContextBuilder(),
-            llm_service=LLMService(),
+            context_builder=ContextBuilder(max_sources=256) if planned else ContextBuilder(),
+            llm_service=llm,
+            planner=llm if planned else None,
         )
         
         document_registry = DocumentRegistry(DATABASE_PATH)

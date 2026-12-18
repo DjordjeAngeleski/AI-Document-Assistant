@@ -342,6 +342,23 @@ class QdrantStore:
 
         return self._parse_search_results(response.points)
 
+    def scope_chunks(self, document_ids: list[str]) -> list[Chunk]:
+        """Return a complete small scope or defer to ranked candidates."""
+        if not document_ids:
+            return []
+        records, more = self.client.scroll(
+            collection_name=self.collection_name,
+            scroll_filter=self._build_search_filter(document_ids),
+            limit=256, with_payload=True, with_vectors=False,
+        )
+        if more is not None:
+            return []
+        return [
+            payload_to_chunk(str(point.id), point.payload)
+            for point in records
+            if point.payload and point.payload.get("document_id") in document_ids
+        ]
+
     def search_hybrid(
         self,
         query: str,

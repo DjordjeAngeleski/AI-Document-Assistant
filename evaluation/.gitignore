@@ -1,0 +1,3 @@
+# Local evaluation traces, chunk payloads and index metadata.
+artifacts/
+__pycache__/
