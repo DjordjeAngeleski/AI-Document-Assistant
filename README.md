@@ -71,7 +71,7 @@ Coverage is the share of reference facts supported by retrieved passages, averag
 
 ## Getting started
 
-The verified Windows setup used Git, Python **3.13.2** with the `py` launcher, Node.js **22.14.0**, npm **10.9.2** and Tesseract **5.4.0** with English language data (`eng`). You also need a reachable Qdrant server with native BM25 and RRF support (tested with **1.20.3**) and a Cloudflare Workers AI account.
+The verified Windows setup used Git, Python **3.13.2**, Node.js **22.14.0**, npm **10.9.2** and Tesseract **5.4.0** with English language data (`eng`). You also need a reachable Qdrant server with native BM25 and RRF support (tested with **1.20.3**) and a Cloudflare Workers AI account.
 
 ### 1. Install dependencies
 
