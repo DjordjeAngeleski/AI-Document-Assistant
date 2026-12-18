@@ -27,10 +27,10 @@ interface ChatPanelProps {
 }
 
 const suggestedQuestions = [
-  'What is the maximum reimbursable accommodation cost for domestic business trips?',
-  'Who approves purchases above 2500 euros?',
-  'What is the maximum hotel reimbursement and how many weeks of parental leave are employees entitled to?',
-  'What is the company\'s policy on employee travel to Mars?',
+  'What does the document say about [topic]?',
+  'Explain [concept] based on the selected documents.',
+  'What are the requirements for [topic]?',
+  'Compare [A] and [B] using the available evidence.',
 ]
 
 export function ChatPanel({
